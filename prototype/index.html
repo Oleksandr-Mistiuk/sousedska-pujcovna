@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sousedská půjčovna – prototyp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: přátelský sousedský produkt – věcný, čitelný, bez okázalosti
+   IDEA: pražské domovní tabulky (červené číslo popisné, modré orientační) a zvonkové tablo – role jsou zvonky se jmenovkami
+   PICTURE: aplikace sama; předměty jako jednoduché kresby na barevných dlaždicích, fasáda domu při registraci
+   COLOUR and TYPE: cihlově červená tabulka, modrá tabulka, žluté světlo v okně; Archivo
+   LAYOUT: tablo rolí nahoře, boční navigace, obsah do 1180 px; pod 860 px navigace v řádku */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#13161b);--surf:light-dark(#f2f3f5,#1a1e25);--card:light-dark(#ffffff,#1e232b);
+--ink:light-dark(#1a1e26,#eef0f4);--mut:light-dark(#5b6472,#9ba5b4);--line:light-dark(#e1e4e9,#2e343e);
+--bs:light-dark(#c0392b,#d4503f);--brick:light-dark(#b03224,#ff8a78);--brickbg:light-dark(#fbe8e5,#3a1e1a);
+--ss:light-dark(#1f4e8c,#3f6fb3);--slate:light-dark(#1f4e8c,#a8c6f0);--slatebg:light-dark(#e5edf8,#1c2a3f);
+--win:#ffc43d;--okS:light-dark(#18794a,#22955c);
+--ok:light-dark(#18794a,#62d49c);--okbg:light-dark(#e2f4ea,#16321f);
+--warn:light-dark(#8f5600,#f3bb5e);--warnbg:light-dark(#fdf0d9,#3a2c12);
+--bad:light-dark(#b42318,#ff8f85);--badbg:light-dark(#fde7e4,#3d1b19);
+--info:light-dark(#1d5fae,#8fbaff);--infobg:light-dark(#e6efff,#1a2a45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--surf);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.08;margin:0 0 4px;font-weight:800;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:18px;line-height:1.25;margin:0 0 12px;font-weight:700}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 8px}
+.mut{color:var(--mut)}.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--win);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+/* tablo rolí */
+.proto{background:#14273f;color:#fff;position:sticky;top:0;z-index:30}
+.pin{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px max(2vw,12px);flex-wrap:wrap}
+.pt strong{display:block;font-size:16px;line-height:1.2}.pt small{color:#b5c4da;font-size:13px}
+.bells{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.bell{display:flex;align-items:center;gap:9px;background:#1e3a5c;border:1px solid #34557f;border-radius:10px;padding:5px 12px 5px 8px;color:#fff;cursor:pointer;min-height:46px;text-align:left}
+.bell i{width:18px;height:18px;border-radius:50%;background:#0c1a2c;border:2px solid #5b79a3;flex:none}
+.bell b{display:block;font-size:14px;line-height:1.2}.bell small{display:block;font-size:12px;color:#b5c4da;line-height:1.25;white-space:nowrap}
+.bell.on{background:#fff;color:#14273f;border-color:#fff}.bell.on i{background:var(--win);border-color:#d99b00;box-shadow:0 0 12px var(--win)}.bell.on small{color:#4b5e7a}
+.pa{display:flex;gap:8px;align-items:center}
+.pbtn{background:transparent;border:1px solid #4a6a95;color:#fff;border-radius:9px;padding:0 12px;min-height:42px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+details.uc{position:relative}details.uc summary{list-style:none}details.uc summary::-webkit-details-marker{display:none}
+.ucl{position:absolute;right:0;top:calc(100% + 6px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.3);width:min(380px,92vw);max-height:72vh;overflow:auto;padding:6px}
+.ucl p{font-size:13px;color:var(--mut);margin:6px 10px}
+.ucl button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px;min-height:40px;align-items:baseline}
+.ucl button:hover{background:var(--surf)}.ucl b{flex:none;width:44px;color:var(--brick)}.ucl em{font-style:normal;color:var(--mut);font-size:12px;margin-left:auto;white-space:nowrap}
+/* rozvržení */
+.shell{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:252px minmax(0,1fr);background:linear-gradient(90deg,var(--bg) 251px,var(--line) 251px 252px,transparent 252px)}
+aside{background:var(--bg);border-right:1px solid var(--line);padding:20px 14px;position:sticky;top:66px;align-self:start;height:calc(100vh - 66px);overflow:auto;display:flex;flex-direction:column}
+main{padding:clamp(18px,3vw,36px);max-width:1180px;width:100%;min-height:calc(100vh - 66px)}
+.plates{display:flex;gap:6px;align-items:stretch;margin:0 6px 6px}
+.pl{border-radius:5px;color:#fff;padding:3px 10px 5px;text-align:center;box-shadow:inset 0 0 0 2px #fff,0 0 0 1px rgba(0,0,0,.2);min-width:64px}
+.pl b{display:block;font-size:24px;line-height:1;font-weight:800}.pl small{font-size:10.5px;display:block;opacity:.92;white-space:nowrap}
+.red{background:#c0392b}.blue{background:#1f4e8c}
+.bn{font-size:13px;color:var(--mut);margin:0 6px 16px}
+.mebox{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:14px}
+.mebox b{display:block;line-height:1.2}.mebox small{color:var(--mut);font-size:13px}
+.tg{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;gap:10px;align-items:center;width:100%;padding:9px 12px;border-radius:10px;border:0;background:none;cursor:pointer;min-height:44px;text-align:left;font-weight:500}
+.nav button:hover{background:var(--surf)}
+.nav button.on{background:var(--brickbg);color:var(--brick);font-weight:700}
+.cnt{margin-left:auto;background:var(--bs);color:#fff;border-radius:999px;font-size:12px;padding:1px 8px;font-weight:700}
+.navsec{font-size:13px;color:var(--mut);margin:16px 12px 4px;font-weight:600}
+.sidefoot{margin-top:auto;padding:14px 8px 0;font-size:12px;color:var(--mut)}
+/* prvky */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--bs);color:#fff;border:1px solid var(--bs);border-radius:10px;padding:9px 16px;min-height:44px;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{filter:brightness(1.06)}
+.btn.sec{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.btn.ok{background:var(--okS);border-color:var(--okS);color:#fff}
+.btn.bad{background:var(--bg);color:var(--bad);border-color:currentColor}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.link{border:0;background:none;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:13px;padding:8px 0;min-height:36px;margin-top:6px}
+.iconb{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:20px;line-height:1;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap;background:var(--surf);color:var(--mut)}
+.badge.ok{background:var(--okbg);color:var(--ok)}.badge.warn{background:var(--warnbg);color:var(--warn)}.badge.bad{background:var(--badbg);color:var(--bad)}.badge.info{background:var(--infobg);color:var(--info)}.badge.brick{background:var(--brickbg);color:var(--brick)}
+.alert{border-radius:10px;padding:10px 14px;margin:10px 0;font-size:15px;background:var(--infobg);color:var(--info)}
+.alert.ok{background:var(--okbg);color:var(--ok)}.alert.warn{background:var(--warnbg);color:var(--warn)}.alert.bad{background:var(--badbg);color:var(--bad)}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.sh{margin:26px 0 12px}
+.back{border:0;background:none;color:var(--mut);cursor:pointer;padding:6px 0;margin-bottom:6px;font-weight:600;min-height:40px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+blockquote{margin:10px 0;padding:8px 14px;border-left:3px solid var(--line);color:var(--mut);font-style:italic}
+select,input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input[type=time],input[type=search],textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:16px;min-height:44px;width:100%}
+textarea{resize:vertical}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar select{width:auto}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:44px;color:var(--mut)}
+.search input{border:0;background:none;outline:none;flex:1;padding:0;min-height:42px;color:var(--ink)}
+.sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;white-space:nowrap}
+.sw input,.check input{width:20px;height:20px;accent-color:var(--bs);flex:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:0 14px;min-height:42px;cursor:pointer;font-weight:500}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;min-height:38px;cursor:pointer;font-weight:500}
+.chip.on{background:var(--ss);border-color:var(--ss);color:#fff}
+.count{font-size:14px;color:var(--mut);margin-bottom:10px}
+/* karty předmětů */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.item{display:flex;flex-direction:column;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;padding:0;transition:transform .15s,box-shadow .15s}
+.item:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(20,30,50,.13)}
+.rows{display:flex;flex-direction:column;gap:10px}
+.rows .item{flex-direction:row}.rows .item .pic{width:140px;aspect-ratio:auto;flex:none}
+.pic{display:grid;place-items:center;aspect-ratio:4/3;background:var(--c);color:var(--ci);overflow:hidden}
+.pic svg{width:46%;height:auto;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pic img{width:100%;height:100%;object-fit:cover}
+.pic.big{border-radius:14px}.pic.sm{aspect-ratio:1;border-radius:10px;width:96px}.pic.xs{aspect-ratio:1;border-radius:8px;width:44px;flex:none}
+.c1{--c:light-dark(#fbe3de,#3b211c);--ci:light-dark(#a8301f,#ff9c88)}
+.c2{--c:light-dark(#e1f2e3,#1a3322);--ci:light-dark(#2d7840,#80d596)}
+.c3{--c:light-dark(#e3ebf7,#1b2a3f);--ci:light-dark(#1f4e8c,#95bbf0)}
+.c4{--c:light-dark(#fdf0cd,#3a3016);--ci:light-dark(#8f6200,#f5ca5f)}
+.c5{--c:light-dark(#dcf1ef,#15312f);--ci:light-dark(#0d6b64,#71d4ca)}
+.c6{--c:light-dark(#ebecef,#262a32);--ci:light-dark(#4b5160,#b7bdc9)}
+.ib{display:flex;flex-direction:column;gap:3px;padding:14px 16px 16px;flex:1}
+.ic{font-size:13px;color:var(--mut);font-weight:600}
+.ib strong{font-size:16px;line-height:1.3}
+.prices{display:flex;justify-content:space-between;gap:8px;margin:8px 0;font-weight:700;flex-wrap:wrap}
+.prices .mut{font-weight:500;font-size:14px}
+.bdgs{display:flex;gap:6px;flex-wrap:wrap}
+.empty{text-align:center;padding:44px 20px;background:var(--card);border:1px dashed var(--line);border-radius:14px}
+/* detail a kalendář */
+.detail{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;margin:12px 0 0}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600;text-align:right}
+.owner{display:flex;gap:12px;align-items:center}.owner span{display:block;font-size:14px}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none;background:var(--slatebg);color:var(--slate)}
+.av.a1{background:var(--brickbg);color:var(--brick)}.av.a2{background:var(--okbg);color:var(--ok)}.av.a3{background:var(--warnbg);color:var(--warn)}
+.av.lg{width:72px;height:72px;font-size:24px}
+.calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal b{font-size:12px;color:var(--mut);text-align:center;font-weight:600;padding:4px 0}
+.day{aspect-ratio:1;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:15px;padding:0}
+.day:hover:not(:disabled){border-color:var(--bs)}
+.day.past{opacity:.35;cursor:default;background:none;border-color:transparent}
+.day.booked{background:var(--surf);color:var(--mut);text-decoration:line-through;border-color:transparent}
+.day.mine{background:var(--infobg);color:var(--info);border-color:transparent}
+.day.own{background:repeating-linear-gradient(135deg,var(--surf) 0 5px,var(--bg) 5px 10px);color:var(--mut)}
+.day.lock{background:var(--warnbg);color:var(--warn);border:1px dashed var(--warn)}
+.day.sel{background:var(--bs);color:#fff;border-color:var(--bs);text-decoration:none}
+.day.selr{background:var(--brickbg);color:var(--brick);border-color:transparent}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:13px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid var(--line)}
+.sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:8px 0 12px}
+.sum dt{color:var(--mut)}.sum dd{margin:0;text-align:right;font-weight:600}
+.sum .tot{font-size:20px;font-weight:800;color:var(--ink);padding-top:8px;border-top:1px solid var(--line)}
+.ttl{display:flex;align-items:center;gap:10px;background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+.ttl b{font-variant-numeric:tabular-nums;font-size:17px}
+/* půjčky, žádosti */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;min-height:46px;cursor:pointer;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-color:var(--bs)}
+.loan{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:start;margin-bottom:12px}
+.lt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:2px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mut);margin:6px 0}
+.meta b{color:var(--ink);font-weight:600}
+.la{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:196px}
+.cd{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;margin:6px 0}
+.cd.warn{color:var(--warn)}
+.rev{font-size:14px;margin:6px 0;padding:8px 12px;background:var(--surf);border-radius:10px}
+.req{margin-bottom:14px}
+.rq{display:flex;gap:12px;align-items:center;margin-bottom:12px}.rqm{flex:1}
+.rqb{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.card:has(>table){overflow-x:auto}
+td{overflow-wrap:anywhere}
+.n{text-align:right;white-space:nowrap}
+.who2{display:flex;gap:10px;align-items:center}
+/* chat */
+.chat{display:grid;grid-template-columns:300px minmax(0,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.thl{border-right:1px solid var(--line);overflow:auto;max-height:660px}
+.th{display:flex;gap:10px;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;cursor:pointer;align-items:center}
+.th.on{background:var(--surf)}
+.tx{display:flex;flex-direction:column;flex:1;overflow:hidden}
+.tx small{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.conv{display:flex;flex-direction:column;min-height:560px}
+.ch{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chm{flex:1;display:flex;flex-direction:column}.chm span{font-size:14px}
+.msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:500px;background:var(--surf)}
+.msgs.ro{max-height:340px;border-radius:10px}
+.b{max-width:78%;padding:9px 13px;border-radius:14px;background:var(--card);border:1px solid var(--line);align-self:flex-start;display:flex;flex-direction:column;gap:4px}
+.b.me{align-self:flex-end;background:var(--ss);color:#fff;border-color:transparent}
+.b small{font-size:12px;opacity:.72}.b .who{font-size:13px}
+.b img{max-width:220px;border-radius:8px;display:block}
+.b .pic{width:160px;border-radius:8px}
+.sys{align-self:center;font-size:13px;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 12px;text-align:center}
+.prop{align-self:center;width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;border-top:4px solid var(--win)}
+.comp{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.comp input[type=text]{flex:1 1 200px;width:auto}
+.att{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;cursor:pointer;flex:none}
+.att input{display:none}
+.pf{padding:14px;border-top:1px solid var(--line)}
+/* formuláře */
+.form{display:grid;gap:16px;max-width:760px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.fld label.l,.fld>label{display:block;font-weight:600;margin-bottom:6px;font-size:15px}
+.fld .h{font-size:13px;color:var(--mut);margin:4px 0 0}
+.fld.err input,.fld.err select,.fld.err textarea,.fld.err .drop{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.drop{display:flex;gap:14px;align-items:center;border:1px dashed var(--line);border-radius:12px;padding:12px;flex-wrap:wrap;background:var(--bg)}
+.drop .pic{width:130px;border-radius:10px}
+.drop select{width:auto;margin-top:6px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;font-weight:500}
+.check input{margin-top:2px}
+.steps{display:flex;gap:8px;margin-bottom:14px;font-size:14px;color:var(--mut)}
+.steps span{padding:3px 10px;border-radius:999px;background:var(--surf)}.steps .on{background:var(--ink);color:var(--bg)}
+/* správa */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+.kpi b{display:block;font-size:clamp(28px,3vw,36px);font-weight:800;line-height:1.1}
+.kpi span{font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}
+.two>div{display:flex;flex-direction:column;gap:16px}
+.tl{list-style:none;padding:0;margin:0 0 0 6px;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 14px 18px}
+.tl li::before{content:'';position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--ss)}
+.ev{display:flex;gap:12px;flex-wrap:wrap}
+.ev figure{margin:0;width:150px}.ev .pic{border-radius:10px}
+.ev figcaption{font-size:13px;color:var(--mut);margin-top:4px}
+input[type=range]{width:100%;accent-color:var(--bs);height:32px}
+.split{display:flex;justify-content:space-between;font-weight:600;margin:4px 0 12px;gap:10px;flex-wrap:wrap}
+.split b{font-size:20px;font-weight:800;display:block}
+.crit{list-style:none;padding:0;margin:0 0 12px}
+.crit li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:15px}
+.crit .y{color:var(--ok)}.crit .n{color:var(--bad);text-align:left;white-space:normal}.crit span{color:var(--ink)}
+.code{font-size:26px;font-weight:800;letter-spacing:.04em;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+.ol{list-style:none;padding:0;margin:0}.ol li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.chiplist{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chiplist span{display:inline-flex;align-items:center;gap:4px;background:var(--surf);border-radius:999px;padding:4px 6px 4px 12px;font-size:14px}
+.chiplist button{border:0;background:none;cursor:pointer;width:28px;height:28px;border-radius:50%;color:var(--mut)}
+.inl{display:flex;gap:8px;flex-wrap:wrap}.inl>*{flex:1 1 180px}.inl .btn{flex:none}
+.stars{display:flex;gap:4px;margin:10px 0}
+.stars button{border:0;background:none;cursor:pointer;width:46px;height:46px;padding:0;color:var(--line)}
+.stars button.on{color:var(--win)}
+.stars svg{width:38px;height:38px;fill:currentColor}
+.rules{line-height:1.7}
+/* úvod */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;padding:clamp(20px,3vw,36px)}
+.bld{width:100%;height:auto;max-width:420px;display:block;margin:0 auto}
+.bld .fa{fill:var(--ss)}.bld .co{fill:var(--bs)}.bld .wl{fill:var(--win)}.bld .wd{fill:light-dark(#2d4f80,#0d1a2c)}.bld .wf{stroke:var(--ss);stroke-width:2}.bld .dr{fill:light-dark(#0f2036,#0a1220)}.bld .gr{fill:var(--line)}
+.lockc{text-align:center;max-width:620px;margin:20px auto;padding:28px}.lockc .bld{max-width:300px;margin-bottom:16px}
+/* modály a toasty */
+.modal{position:fixed;inset:0;background:rgba(10,16,28,.55);display:grid;place-items:center;padding:16px;z-index:50}
+.mbox{background:var(--card);border-radius:16px;padding:22px;width:min(540px,100%);max-height:90vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.mhead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.mhead h2{font-size:21px}
+.mbox .fld{margin:12px 0}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:60;max-width:min(380px,calc(100vw - 32px))}
+.toast{background:#14273f;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.28);border-left:5px solid var(--win);font-size:15px;animation:tin .25s ease-out}
+.toast.bad{border-left-color:#ff6b5b}.toast.ok{border-left-color:#4ccf8a}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:1000px){.detail,.two,.hero{grid-template-columns:1fr}}
+@media(max-width:860px){
+ .proto{position:static}.bells{flex-wrap:nowrap;overflow-x:auto;flex-basis:100%;order:3;padding-bottom:2px}.bell{flex:none}
+ .shell{grid-template-columns:1fr;background:none}
+ aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px}
+ .plates,.bn,.sidefoot{display:none}.mebox{margin-bottom:8px;padding:8px}
+ .nav{flex-direction:row;overflow-x:auto;gap:4px}.nav button{flex:none;width:auto}.navsec{display:none}
+ .chat{grid-template-columns:1fr}.thl{max-height:210px;border-right:0;border-bottom:1px solid var(--line)}
+}
+@media(max-width:640px){
+ .loan{grid-template-columns:64px minmax(0,1fr)}.loan .pic.sm{width:64px}.la{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;min-width:0}
+ .rqb{grid-template-columns:1fr}.rqb .pic{display:none}.rows .item .pic{width:96px}
+ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-size:13px}.stack td:empty{display:none}
+ .b{max-width:90%}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="proto">
+ <div class="pin">
+  <div class="pt"><strong>Sousedská půjčovna</strong><small>Klikatelný prototyp · zobrazit jako</small></div>
+  <div class="bells" id="roles" role="group" aria-label="Přepínač rolí"></div>
+  <div class="pa">
+   <details class="uc" id="uc"><summary class="pbtn">Use Cases ▾</summary><div class="ucl" id="ucl"></div></details>
+   <button class="pbtn" data-a="reset">Obnovit data</button>
+  </div>
+ </div>
+</header>
+<div class="shell">
+ <aside id="side"></aside>
+ <main id="main"></main>
+</div>
+<div id="modal"></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const TODAY='2026-11-29';
+const NB=' ';
+const D=s=>new Date(s+'T12:00:00');
+const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const add=(s,n)=>{const x=D(s);x.setDate(x.getDate()+n);return iso(x)};
+const ndays=(a,b)=>Math.round((D(b)-D(a))/864e5)+1;
+const f=s=>{const x=D(s);return x.getDate()+'.'+NB+(x.getMonth()+1)+'.'};
+const fy=s=>f(s)+NB+D(s).getFullYear();
+const rng=(a,b)=>a===b?fy(a):f(a)+' – '+fy(b);
+const kc=n=>Number(n).toLocaleString('cs-CZ')+NB+'Kč';
+const feeT=n=>n>0?kc(n)+' / den':'Zdarma';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MES=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+const DNY=['neděle','pondělí','úterý','středa','čtvrtek','pátek','sobota'];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const pl=(n,a,b,c)=>n===1?a:(n>=2&&n<=4?b:c);
+const dny=n=>n+NB+pl(n,'den','dny','dní');
+const hm=()=>{const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
+const stamp=()=>f(TODAY)+' '+hm();
+const hms=ms=>{const t=Math.max(0,Math.floor(ms/1000));return Math.floor(t/3600)+':'+String(Math.floor(t%3600/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+const r1=x=>Math.round(x*10)/10;
+
+const IC={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',swap:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',inbox:'<path d="M4 13l2-8h12l2 8v6H4zM4 13h5l1 2h4l1-2h5"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',box:'<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.5 3.4-5.5 7-5.5s6.2 2 7 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3.4 2.6 4 5.5"/>',scale:'<path d="M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/>',tag:'<path d="M3 12V4h8l10 10-8 8zM7.5 7.5h.01"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',grid:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',ban:'<circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/>',clip:'<path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>',clock:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',check:'<path d="M5 12l5 5 9-10"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'};
+const ico=(n,s=20)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
+
+const ART={
+ drill:'<path d="M8 20h28l6 4v8l-6 4H28l-4 16H13l4-16H8z"/><path d="M42 28h14"/><path d="M14 26h10"/>',
+ ladder:'<path d="M22 6l-7 52M42 6l7 52M20 18h24M18.6 30h26.8M17 42h30M15.6 54h32.8"/>',
+ tent:'<path d="M5 52L32 12l27 40z"/><path d="M32 12v40M24 52l8-14 8 14M2 52h60"/>',
+ washer:'<rect x="8" y="24" width="24" height="22" rx="4"/><circle cx="14" cy="52" r="4"/><circle cx="27" cy="52" r="4"/><path d="M32 34c10 0 8 12 18 6l6-12M48 24l10 4M14 24v-6h12v6"/>',
+ sewing:'<path d="M6 50h52M12 50V22a6 6 0 0 1 6-6h28a6 6 0 0 1 6 6v8H24v20M44 30v10M40 40h8"/><circle cx="34" cy="23" r="2"/>',
+ stroller:'<path d="M10 30h34a17 17 0 0 1-34 0zM10 30a17 17 0 0 1 17-17v17M44 30l6-14h6"/><circle cx="18" cy="54" r="4"/><circle cx="38" cy="54" r="4"/>',
+ mower:'<path d="M10 38h32v12H10zM42 40l12-26h5"/><circle cx="16" cy="54" r="4"/><circle cx="36" cy="54" r="4"/><path d="M16 38v-6h14v6"/>',
+ projector:'<rect x="7" y="22" width="50" height="22" rx="5"/><circle cx="43" cy="33" r="7"/><path d="M13 44v6M51 44v6M14 30h14M14 36h10"/>',
+ saw:'<circle cx="26" cy="38" r="14"/><circle cx="26" cy="38" r="3"/><path d="M14 20h28l10 10v6H40"/>',
+ box:'<path d="M10 22l22-10 22 10v24L32 56 10 46zM10 22l22 10 22-10M32 32v24"/>'};
+const ARTN={drill:'Vrtačka',ladder:'Žebřík',tent:'Stan',washer:'Tlaková myčka',sewing:'Šicí stroj',stroller:'Kočárek',mower:'Sekačka',projector:'Projektor',saw:'Pila',box:'Obecný předmět'};
+const CATC={'Nářadí':'c1','Zahrada':'c2','Domácnost':'c3','Děti':'c4','Sport a outdoor':'c5','Ostatní':'c6'};
+const pic=(i,cls='')=>`<span class="pic ${cls} ${CATC[i.cat]||'c6'}">${i.img?`<img src="${esc(i.img)}" alt="">`:`<svg viewBox="0 0 64 64" aria-hidden="true">${ART[i.ic]||ART.box}</svg>`}</span>`;
+
+const ROLES=[
+ {id:'novy',label:'Nový soused',u:'tomas'},
+ {id:'vyp',label:'Vypůjčitel',u:'jana',hint:'Jana · byt 3.12'},
+ {id:'vla',label:'Vlastník',u:'petr',hint:'Petr · byt 2.04'},
+ {id:'spr',label:'Lokální správce',u:'martin',hint:'Martin · byt 1.01'},
+ {id:'adm',label:'Globální admin',u:'klara',hint:'Platform Ops'}];
+
+const UCS=[
+ ['UC1','Vyhledání a výběr v katalogu','vyp','katalog'],
+ ['UC2','Rezervace s 24h TTL zámkem','vyp','detail','i1'],
+ ['UC3','Schválení / zamítnutí žádosti','vla','zadosti'],
+ ['UC4','Chat a domluva předání','vyp','zpravy','','','r101'],
+ ['UC5','Předání a zahájení výpůjčky','vla','pujcky','','own'],
+ ['UC6','Žádost o prodloužení','vyp','pujcky','','bor'],
+ ['UC7','Vrácení a vyúčtování kauce','spr','pujcky','','own'],
+ ['UC8','Zaslepené hodnocení','vyp','pujcky','','bor'],
+ ['UC9','Nahlášení poškození','spr','pujcky','','own'],
+ ['UC10','Arbitráž lokálním správcem','spr','spor','d1'],
+ ['UC11','Přidání nového předmětu','vla','novy-predmet'],
+ ['UC12','Správa vlastních předmětů','vla','nabidky'],
+ ['UC13','Kategorie a pravidla domu','spr','kategorie'],
+ ['UC14','Registrace a ověření','novy','onb'],
+ ['UC15','Kandidatura na správce','vla','profil'],
+ ['UC16','Schválení nového souseda','spr','sousede'],
+ ['UC17','Eskalace na globální úroveň','adm','eskalace']];
+
+function init(){
+ const users={
+  jana:{name:'Jana Nováková',flat:'3.12',rating:4.8,loans:2,onTime:100,email:'jana.novakova@email.cz'},
+  petr:{name:'Petr Dvořák',flat:'2.04',rating:4.9,loans:7,onTime:100,email:'petr.dvorak@email.cz'},
+  martin:{name:'Martin Král',flat:'1.01',rating:4.7,loans:5,onTime:96,email:'martin.kral@email.cz'},
+  eva:{name:'Eva Horáková',flat:'4.07',rating:4.6,loans:4,onTime:92,email:'eva.horakova@email.cz'},
+  hana:{name:'Hana Malá',flat:'5.02',rating:5,loans:3,onTime:100,email:'hana.mala@email.cz'},
+  jan:{name:'Jan Svoboda',flat:'3.05',rating:4.4,loans:6,onTime:88,email:'jan.svoboda@email.cz'},
+  ondrej:{name:'Ondřej Černý',flat:'6.01',rating:4.1,loans:9,onTime:78,email:'ondrej.cerny@email.cz'},
+  lucie:{name:'Lucie Pokorná',flat:'6.03',status:'PENDING_APPROVAL',email:'lucie.pokorna@seznam.cz',req:'2026-11-27'},
+  radek:{name:'Radek Vlček',flat:'2.04',status:'PENDING_APPROVAL',email:'r.vlcek@gmail.com',req:'2026-11-28'},
+  tomas:{name:'Tomáš Bílek',flat:'',status:'NEW',email:''},
+  klara:{name:'Klára Benešová',flat:'',b:null},
+  alena:{name:'Alena Říhová',flat:'2.01',b:'v12',rating:4.8,loans:5,onTime:100},
+  filip:{name:'Filip Navrátil',flat:'1.03',b:'v12',rating:4.5,loans:4,onTime:90},
+  pavel:{name:'Pavel Hrubý',flat:'3.02',b:'v12',rating:4.2,loans:3,onTime:85},
+  ivana:{name:'Ivana Šťastná',flat:'1.02',b:'s7',rating:4.9,loans:6,onTime:100}};
+ for(const k in users){const u=users[k];u.id=k;if(u.b===undefined)u.b='k48';u.status=u.status||'VERIFIED_RESIDENT';}
+ const items=[
+  {id:'i1',t:'Příklepová vrtačka Bosch PSB 750',cat:'Nářadí',ic:'drill',owner:'petr',fee:50,dep:500,max:7,loc:'Byt 2.04, 2. patro',st:'Aktivní',created:'2026-11-02',desc:'Výkon 750 W, kufr se sadou vrtáků do betonu, dřeva a kovu. Vhodná na poličky, hmoždinky i lehčí bourání.',own:[]},
+  {id:'i2',t:'Hliníkový žebřík 3 × 8 příček',cat:'Nářadí',ic:'ladder',owner:'eva',fee:0,dep:300,max:3,loc:'Sklepní kóje č. 7',st:'Aktivní',created:'2026-10-11',desc:'Trojdílný žebřík, pracovní výška až 5,6 m. Při vracení prosím otřít od barvy.',own:[]},
+  {id:'i3',t:'Stan Husky pro 4 osoby',cat:'Sport a outdoor',ic:'tent',owner:'petr',fee:80,dep:1000,max:14,loc:'Byt 2.04, 2. patro',st:'Aktivní',created:'2026-10-20',desc:'Dvouplášťový stan s předsíní, vodní sloupec 5 000 mm. Kolíky, podložka a opravná sada jsou v obalu.',own:[['2026-12-13','2026-12-14']]},
+  {id:'i4',t:'Tlaková myčka Kärcher K4',cat:'Domácnost',ic:'washer',owner:'martin',fee:100,dep:1500,max:5,loc:'Byt 1.01, přízemí',st:'Aktivní',created:'2026-09-30',desc:'Myčka s nástavcem na terasy a 6m hadicí. Ideální na balkon, kola i dlažbu ve dvoře.',own:[]},
+  {id:'i5',t:'Šicí stroj Singer Tradition',cat:'Domácnost',ic:'sewing',owner:'eva',fee:40,dep:800,max:7,loc:'Byt 4.07, 4. patro',st:'Aktivní',created:'2026-11-18',desc:'23 druhů stehů, automatický navlékač nitě. Součástí je sada jehel a pedál.',own:[],lock:['2026-12-03','2026-12-04']},
+  {id:'i6',t:'Dětský kočárek Cybex Balios',cat:'Děti',ic:'stroller',owner:'hana',fee:0,dep:1000,max:14,loc:'Kočárkárna v přízemí',st:'Aktivní',created:'2026-11-21',desc:'Sportovní kočárek s pláštěnkou a nánožníkem. Hodí se na návštěvy s malými dětmi.',own:[]},
+  {id:'i7',t:'Aku sekačka na trávu Makita',cat:'Zahrada',ic:'mower',owner:'martin',fee:60,dep:1000,max:2,loc:'Dvorní kůlna',st:'Aktivní',created:'2026-06-14',desc:'Záběr 43 cm, dvě baterie 18 V. Na společný dvůr i na chatu.',own:[]},
+  {id:'i8',t:'Projektor Epson Full HD',cat:'Ostatní',ic:'projector',owner:'jan',fee:120,dep:2000,max:4,loc:'Byt 3.05, 3. patro',st:'Aktivní',created:'2026-08-05',desc:'3 000 lumenů, HDMI, přenosné plátno 100". Na filmové večery i prezentace.',own:[]},
+  {id:'i9',t:'Kotoučová pila Makita',cat:'Nářadí',ic:'saw',owner:'petr',fee:70,dep:1200,max:5,loc:'Byt 2.04, 2. patro',st:'Pozastaveno',created:'2026-07-09',desc:'Pila 1 200 W s vodicí lištou. Momentálně v servisu kvůli výměně kotouče.',own:[]}];
+ items.forEach(i=>i.b='k48');
+ const loans=[
+  {id:'r101',item:'i3',bor:'jana',st:'Approved',from:'2026-12-05',to:'2026-12-08',dep:1000,depSt:'Awaiting',fee:320,created:'2026-11-26',note:'Na prodloužený víkend do Krkonoš.'},
+  {id:'r102',item:'i4',bor:'jana',st:'Active',from:'2026-11-27',to:'2026-11-30',dep:1500,depSt:'Held',fee:400,created:'2026-11-24'},
+  {id:'r103',item:'i2',bor:'jana',st:'Returned',from:'2026-11-20',to:'2026-11-22',dep:300,depSt:'Returned',fee:0,created:'2026-11-18',ret:'2026-11-22',rev:{own:{s:5,x:'Jana vrátila žebřík čistý a přesně v domluvený čas. Kdykoli znovu.'}}},
+  {id:'r104',item:'i1',bor:'ondrej',st:'Returned',from:'2026-11-14',to:'2026-11-18',dep:500,depSt:'Returned',fee:250,created:'2026-11-12',ret:'2026-11-18'},
+  {id:'r105',item:'i3',bor:'ondrej',st:'Pending',from:'2026-12-12',to:'2026-12-15',dep:1000,depSt:'Awaiting',fee:320,created:'2026-11-28',note:'Na víkend na Šumavu, vyzvedl bych v pátek večer.'},
+  {id:'r106',item:'i1',bor:'hana',st:'Pending',from:'2026-12-03',to:'2026-12-04',dep:500,depSt:'Awaiting',fee:100,created:'2026-11-29',note:'Potřebuji pověsit poličky v dětském pokoji.'},
+  {id:'r107',item:'i4',bor:'hana',st:'Approved',from:'2026-12-02',to:'2026-12-03',dep:1500,depSt:'Awaiting',fee:200,created:'2026-11-25'},
+  {id:'r108',item:'i8',bor:'ondrej',st:'Dispute',from:'2026-11-20',to:'2026-11-23',dep:2000,depSt:'Disputed',fee:480,created:'2026-11-18'}];
+ loans.forEach(l=>{l.rev=l.rev||{}});
+ const threads={
+  r101:[{t:'sys',x:'Žádost o výpůjčku odeslána · 5.–8. 12.',at:'26. 11. 20:14'},{by:'jana',x:'Dobrý den, ráda bych si půjčila stan na prodloužený víkend do Krkonoš.',at:'26. 11. 20:15'},{t:'sys',x:'Žádost schválena vlastníkem',at:'27. 11. 07:41'},{by:'petr',x:'Dobrý den, stan je připravený i s kolíky a podložkou. Hodí se vám předání v pátek večer?',at:'27. 11. 07:43'},{t:'prop',by:'petr',day:'2026-12-04',time:'18:30',place:'Byt 2.04, 2. patro',st:'Navrženo',at:'27. 11. 07:44'}],
+  r102:[{t:'sys',x:'Žádost schválena vlastníkem',at:'24. 11. 16:02'},{t:'prop',by:'jana',day:'2026-11-27',time:'19:00',place:'Byt 1.01, přízemí',st:'Potvrzeno',at:'24. 11. 16:10'},{t:'sys',x:'Předání proběhlo · kauce převzata (1 500 Kč)',at:'27. 11. 19:06'},{by:'martin',x:'Nezapomeňte prosím vrátit i nástavec na terasu.',at:'27. 11. 19:10'},{by:'jana',x:'Jasně, v pondělí večer všechno přinesu.',at:'27. 11. 19:12'}],
+  r103:[{t:'sys',x:'Předání proběhlo · kauce převzata (300 Kč)',at:'20. 11. 17:30'},{t:'sys',x:'Předmět vrácen · kauce vrácena v plné výši',at:'22. 11. 18:05'}],
+  r104:[{t:'sys',x:'Předání proběhlo · kauce převzata (500 Kč)',at:'14. 11. 18:00'},{t:'sys',x:'Předmět vrácen · kauce vrácena v plné výši',at:'18. 11. 20:11'}],
+  r105:[{t:'sys',x:'Žádost o výpůjčku odeslána · 12.–15. 12.',at:'28. 11. 21:30'},{by:'ondrej',x:'Na víkend na Šumavu, vyzvedl bych v pátek večer.',at:'28. 11. 21:31'}],
+  r106:[{t:'sys',x:'Žádost o výpůjčku odeslána · 3.–4. 12.',at:'29. 11. 08:02'},{by:'hana',x:'Potřebuji pověsit poličky v dětském pokoji.',at:'29. 11. 08:02'}],
+  r107:[{t:'sys',x:'Žádost schválena vlastníkem',at:'25. 11. 12:00'}],
+  r108:[{t:'sys',x:'Předání proběhlo · kauce převzata (2 000 Kč)',at:'20. 11. 18:00'},{t:'photo',by:'jan',cap:'Stav projektoru při předání',at:'20. 11. 18:01'},{by:'ondrej',x:'Projektor vracím, děkuji.',at:'23. 11. 20:10'},{t:'sys',x:'Nahlášen problém: Poškození předmětu · návrh srážky 800 Kč',at:'23. 11. 20:40'},{by:'ondrej',x:'S tím nesouhlasím, škrábanec tam byl už při převzetí.',at:'24. 11. 07:15'},{t:'sys',x:'Spor předán správci domu k arbitráži',at:'28. 11. 09:00'}]};
+ const disputes=[
+  {id:'d1',loan:'r108',b:'k48',own:'jan',bor:'ondrej',init:'jan',def:'ondrej',arb:'martin',reason:'Poškození předmětu',desc:'Na krytu objektivu je hluboký škrábanec a nefunguje jeden HDMI port. Při předání byl projektor bez vad – fotografie stavu je v chatu z 20. 11.',claim:800,st:'InReviewLocal',created:'2026-11-23',photos:['Škrábanec na krytu objektivu','Nefunkční HDMI port'],stmt:'Škrábanec byl na krytu už při převzetí, jen nebyl vidět na fotce. HDMI fungovalo až do vrácení.'},
+  {id:'d2',loan:null,b:'v12',it:'Vertikutátor Güde GV 1400',ic:'mower',cat:'Zahrada',own:'alena',bor:'filip',init:'alena',def:'filip',arb:'klara',reason:'Nevrácení v termínu',desc:'Vertikutátor byl vrácen o 4 dny později bez jakékoli domluvy. Mezitím jsem musela zrušit vlastní práci na zahradě.',claim:400,dep:1000,from:'2026-11-08',to:'2026-11-10',st:'EscalatedGlobal',created:'2026-11-15',esc:'Střet zájmů – vypůjčitel je jediným lokálním správcem domu',photos:[],stmt:'Byl jsem nemocný a posílal jsem SMS, která zřejmě nedošla.',
+   chat:[{by:'alena',x:'Ahoj, kdy prosím vrátíš vertikutátor? Termín byl včera.',at:'11. 11. 09:12'},{t:'sys',x:'Výpůjčka je po termínu (overdue)',at:'11. 11. 00:00'},{by:'filip',x:'Omlouvám se, vrátím co nejdřív.',at:'14. 11. 18:40'},{t:'sys',x:'Předmět vrácen se zpožděním 4 dny',at:'14. 11. 19:05'}]},
+  {id:'d3',loan:null,b:'v12',it:'Elektrická koloběžka Xiaomi',ic:'box',cat:'Sport a outdoor',own:'alena',bor:'pavel',init:'alena',def:'pavel',arb:'klara',reason:'Poškození předmětu',desc:'Prasklý zadní blatník a poškrábaný rám po pádu.',claim:1500,dep:3000,from:'2026-11-01',to:'2026-11-03',st:'EscalatedGlobal',created:'2026-11-03',esc:'Odvolání vypůjčitele proti rozhodnutí lokálního správce (Filip Navrátil přiznal vlastníkovi 1 500 Kč)',photos:['Prasklý zadní blatník','Škrábance na rámu'],stmt:'Blatník byl naprasklý už při půjčení, proto se odvolávám.',
+   chat:[{t:'sys',x:'Předání proběhlo · kauce převzata (3 000 Kč)',at:'1. 11. 17:00'},{by:'pavel',x:'Vracím, bohužel jsem s ní uklouzl na mokrém listí.',at:'3. 11. 19:20'},{t:'sys',x:'Nahlášen problém: Poškození předmětu · návrh srážky 1 500 Kč',at:'3. 11. 19:45'}]}];
+ return {role:'vyp',v:{novy:{s:'onb'},vyp:{s:'katalog'},vla:{s:'zadosti'},spr:{s:'spory'},adm:{s:'eskalace'}},
+  users,items,loans,disputes,threads,
+  bld:{k48:{name:'Bytový dům Korunní 48',street:'Korunní',no:'48',cp:'1520',area:'Vinohrady',code:'KORUNNI-48'},v12:{name:'Bytový dům Vinohradská 12',street:'Vinohradská',no:'12',cp:'2311',area:'Vinohrady',code:'VINO-12',res:14},s7:{name:'Bytový dům Slezská 7',street:'Slezská',no:'7',cp:'854',area:'Vinohrady',code:'SLEZ-7',res:9}},
+  admins:{k48:['martin'],v12:['filip'],s7:[]},
+  cats:[{n:'Nářadí',dep:3000},{n:'Zahrada',dep:2000},{n:'Domácnost',dep:3000},{n:'Děti',dep:1500},{n:'Sport a outdoor',dep:3000},{n:'Ostatní',dep:5000}],
+  gcats:['Nářadí','Zahrada','Domácnost','Děti','Sport a outdoor','Ostatní'],tags:['Ověřený vlastník','Křehké','Vyžaduje zaškolení','Elektro – platná revize'],
+  rules:{text:'1. Předmět vracejte v dohodnutém termínu. O prodloužení žádejte včas přes aplikaci.\n2. Při předání i vrácení společně zkontrolujte stav a případnou vadu vyfoťte.\n3. Hodnocení je zaslepené – zobrazí se, až ohodnotí obě strany.\n4. Při sporu je rozhodnutí správce domu o rozdělení kauce závazné.\n5. Předávání neprobíhá v době nočního klidu (22:00–7:00).',maxDays:14,maxDep:5000},
+  cands:[{u:'ivana',b:'s7',st:'Pending',at:'2026-10-25'}],nom:{},
+  blocks:[{v:'rychly-prodej@mail.ru',t:'E-mail',why:'Opakované podvodné nabídky v několika domech',at:'2026-11-12'},{v:'185.23.14.0/24',t:'Rozsah IP',why:'Automatizované registrace',at:'2026-10-30'}],
+  audit:[{at:'28. 11. 09:00',who:'Systém',b:'k48',act:'Spor D1 (Projektor Epson) přiřazen lokálnímu správci Martin Král'},{at:'15. 11. 14:22',who:'Systém',b:'v12',act:'Spor D2 automaticky eskalován – střet zájmů (vypůjčitel je jediným správcem domu)'},{at:'4. 11. 10:05',who:'Pavel Hrubý',b:'v12',act:'Podáno odvolání ke sporu D3 k podpoře platformy'},{at:'3. 11. 21:30',who:'Filip Navrátil',b:'v12',act:'Rozhodnutí sporu D3: vlastníkovi přiznáno 1 500 Kč z kauce'}],
+  f:{q:'',cat:'Vše',avail:false,sort:'new',mode:'grid'},
+  sel:null,lock:null,note:'',calMsg:null,cal:{y:2026,m:11},osel:null,thr:{},pform:false,ptab:{},ktab:'kat',katErr:null,done:[],seq:200,modal:null,reg:{},rerr:null,onb:'welcome',fd:null,ferr:null,stars:0,rtext:''};
+}
+let S=init();
+
+const U=id=>S.users[id];const I=id=>S.items.find(x=>x.id===id);const L=id=>S.loans.find(x=>x.id===id);const DS=id=>S.disputes.find(x=>x.id===id);
+const R=()=>ROLES.find(r=>r.id===S.role);const me=()=>U(R().u);
+const isAdm=u=>!!u&&!!u.b&&(S.admins[u.b]||[]).includes(u.id);
+const own=l=>I(l.item).owner;
+const view=()=>S.v[S.role];
+const avc=u=>'a'+([...u.id].reduce((a,c)=>a+c.charCodeAt(0),0)%4);
+const av=(u,c='')=>`<span class="av ${avc(u)} ${c}" aria-hidden="true">${esc(u.name.split(' ').map(w=>w[0]).slice(0,2).join(''))}</span>`;
+const LST={Pending:['Čeká na schválení','warn'],Approved:['Schváleno','info'],Active:['Vypůjčeno','brick'],Returned:['Vráceno','ok'],Rejected:['Zamítnuto','bad'],Cancelled:['Stornováno',''],Expired:['Vypršelo',''],Overdue:['Po termínu','bad'],Dispute:['Spor','bad'],Resolved:['Vyřešeno','ok']};
+const DST={NotRequired:'bez kauce',Awaiting:'čeká na předání',Held:'převzata vlastníkem',Returned:'vrácena',Disputed:'sporná – zadržena',Settled:'vypořádána',Voided:'zrušena'};
+const SST={Open:['Čeká na vyjádření stran','warn'],InReviewLocal:['Řeší lokální správce','info'],EscalatedGlobal:['Eskalováno – globální úroveň','bad'],Resolved:['Vyřešeno','ok'],Dismissed:['Nárok zamítnut','ok']};
+const bdg=(m,k)=>`<span class="badge ${m[k][1]}">${m[k][0]}</span>`;
+const X='<button class="iconb" data-a="mclose" aria-label="Zavřít">×</button>';
+function toast(t,k=''){const box=$('#toasts');while(box.children.length>=3) box.firstChild.remove();const el=document.createElement('div');el.className='toast '+k;el.textContent=t;$('#toasts').appendChild(el);setTimeout(()=>el.remove(),4300)}
+function log(act,b){S.audit.unshift({at:stamp(),who:S.role==='adm'?'Klára Benešová (Platform Ops)':me().name,b:b||me().b||'k48',act})}
+function sys(id,x){(S.threads[id]=S.threads[id]||[]).push({t:'sys',x,at:stamp()})}
+const readImg=file=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file)});
+
+const BLOCK=['Pending','Approved','Active','Dispute','Overdue'];
+const inR=(d,a,b)=>d>=a&&d<=b;
+function dayState(i,d){
+ if(d<TODAY) return 'past';
+ const u=me();
+ if(i.own.some(r=>inR(d,r[0],r[1]))) return 'own';
+ const l=S.loans.find(l=>l.item===i.id&&BLOCK.includes(l.st)&&inR(d,l.from,l.to));
+ if(l) return l.bor===u.id?'mine':'booked';
+ if(i.lock&&inR(d,i.lock[0],i.lock[1])) return 'lock';
+ if(S.lock&&S.lock.item===i.id&&S.lock.u!==u.id&&inR(d,S.lock.from,S.lock.to)) return 'lock';
+ return 'free';
+}
+const STL={past:'minulý den',own:'vlastní použití',mine:'vaše rezervace',booked:'obsazeno',lock:'dočasně blokováno',free:'volno'};
+function selCls(i,d,mode){const s=mode==='res'?S.sel:S.osel;if(!s||s.item!==i.id||s.u!==me().id) return '';if(d===s.from||d===s.to) return 'sel';if(s.to&&d>s.from&&d<s.to) return 'selr';return ''}
+function calendar(i,mode){
+ const {y,m}=S.cal;const first=new Date(y,m,1,12);const start=(first.getDay()+6)%7;const n=new Date(y,m+1,0).getDate();
+ let c='';for(let k=0;k<start;k++) c+='<span></span>';
+ for(let d=1;d<=n;d++){const ds=iso(new Date(y,m,d,12));const st=dayState(i,ds);
+  c+=`<button class="day ${st} ${st==='free'||st==='past'?selCls(i,ds,mode):''}" data-a="day" data-d="${ds}" data-mode="${mode}" data-i="${i.id}" ${st==='past'?'disabled':''} aria-label="${d}. ${MES[m]} – ${STL[st]}">${d}</button>`}
+ return `<div class="calh"><button class="iconb" data-a="mon" data-d="-1" aria-label="Předchozí měsíc">‹</button><strong>${cap(MES[m])} ${y}</strong><button class="iconb" data-a="mon" data-d="1" aria-label="Další měsíc">›</button></div><div class="cal"><b>Po</b><b>Út</b><b>St</b><b>Čt</b><b>Pá</b><b>So</b><b>Ne</b>${c}</div>
+ <div class="legend"><span><i></i>Volno</span><span><i style="background:var(--bs);border-color:var(--bs)"></i>Výběr</span><span><i style="background:var(--surf)"></i>Obsazeno</span><span><i class="day own" style="min-height:0;aspect-ratio:auto"></i>Vlastní použití</span><span><i style="background:var(--warnbg);border:1px dashed var(--warn)"></i>Dočasně blokováno</span><span><i style="background:var(--infobg)"></i>Vaše rezervace</span></div>
+ ${S.calMsg?`<div class="alert ${S.calMsg.k}" role="status">${S.calMsg.t}</div>`:''}`;
+}
+const busy=i=>S.loans.find(l=>l.item===i.id&&['Active','Overdue'].includes(l.st)&&l.from<=TODAY);
+const istat=i=>i.st!=='Aktivní'?i.st:(busy(i)?'Vypůjčeno':'Aktivní');
+function conflicts(l){const i=I(l.item),out=[];
+ i.own.forEach(r=>{if(l.from<=r[1]&&l.to>=r[0]) out.push({hard:true,t:`Termín se překrývá s vlastním použitím (${f(r[0])}–${f(r[1])}).`})});
+ S.loans.filter(o=>o.id!==l.id&&o.item===l.item&&['Pending','Approved','Active'].includes(o.st)&&l.from<=o.to&&l.to>=o.from).forEach(o=>out.push(o.st==='Pending'?{hard:false,t:`Na stejný termín čeká i žádost od ${esc(U(o.bor).name)}.`}:{hard:true,t:`Termín koliduje se schválenou výpůjčkou (${esc(U(o.bor).name)}).`}));
+ return out}
+function dI(d){if(d.loan){const l=L(d.loan),i=I(l.item);return{t:i.t,i,dep:l.dep,from:l.from,to:l.to,chat:S.threads[l.id]||[],l}}return{t:d.it,i:{ic:d.ic,cat:d.cat},dep:d.dep,from:d.from,to:d.to,chat:d.chat||[],l:null}}
+function routeDispute(d){
+ const parties=[d.own,d.bor],all=S.admins[d.b]||[],free=all.filter(a=>!parties.includes(a)),conflict=all.some(a=>parties.includes(a));
+ if(free.length){d.st='InReviewLocal';d.arb=free[0];log(`Spor ${d.id.toUpperCase()} přiřazen lokálnímu správci ${U(free[0]).name}${conflict?' (automatické předání – střet zájmů)':''}`,d.b);return 'local'}
+ d.st='EscalatedGlobal';d.arb='klara';d.esc=conflict?'Střet zájmů – správce domu je účastníkem sporu a dům nemá dalšího nezávislého správce':'Dům nemá aktivního lokálního správce';log(`Spor ${d.id.toUpperCase()} automaticky eskalován: ${d.esc}`,d.b);return 'global'}
+function bldArt(){let w='';const lit=[1,4,6,9,11];let k=0;
+ for(let r=0;r<3;r++)for(let c=0;c<4;c++){const x=82+c*42,y=54+r*38;w+=`<rect x="${x}" y="${y}" width="24" height="26" rx="3" class="${lit.includes(k++)?'wl':'wd'}"/><path d="M${x+12} ${y}v26M${x} ${y+13}h24" class="wf"/>`}
+ return `<svg class="bld" viewBox="0 0 320 230" role="img" aria-label="Ilustrace bytového domu"><rect x="0" y="214" width="320" height="16" class="gr"/><rect x="62" y="34" width="196" height="182" rx="3" class="fa"/><rect x="54" y="24" width="212" height="14" rx="3" class="co"/><rect x="62" y="44" width="196" height="3" class="co"/>${w}<rect x="144" y="170" width="32" height="46" rx="2" class="dr"/><rect x="184" y="176" width="22" height="13" rx="2" fill="#c0392b" stroke="#fff" stroke-width="1.5"/><rect x="184" y="193" width="22" height="11" rx="2" fill="#1f4e8c" stroke="#fff" stroke-width="1.5"/></svg>`}
+
+/* ---------- tablo, navigace ---------- */
+function renderBar(){
+ $('#roles').innerHTML=ROLES.map(r=>{const u=U(r.u);const hint=r.id==='novy'?(u.status==='NEW'?'Registrace':u.status==='PENDING_APPROVAL'?'Čeká na schválení':u.status==='REJECTED'?'Přístup zamítnut':esc(u.name.split(' ')[0])+' · byt '+esc(u.flat)):r.hint;
+  return `<button class="bell ${S.role===r.id?'on':''}" data-a="role" data-r="${r.id}" aria-pressed="${S.role===r.id}"><i></i><span><b>${r.label}</b><small>${hint}</small></span></button>`}).join('');
+}
+const cntReq=u=>S.loans.filter(l=>own(l)===u.id&&(l.st==='Pending'||(l.ext&&l.ext.st==='Pending'))).length;
+const cntPend=u=>Object.values(S.users).filter(x=>x.b===u.b&&x.status==='PENDING_APPROVAL').length;
+const cntDisp=u=>S.disputes.filter(d=>d.arb===u.id&&d.st==='InReviewLocal').length;
+const cntEsc=()=>S.disputes.filter(d=>d.st==='EscalatedGlobal').length;
+function nav(){
+ const u=me();
+ if(S.role==='adm') return [['prehled','Přehled platformy','grid'],['eskalace','Eskalované spory','scale',cntEsc()],['audit','Audit log rozhodnutí','list'],['ciselniky','Číselníky a štítky','tag'],['blokace','Blokace účtů','ban']];
+ if(u.status!=='VERIFIED_RESIDENT') return [['onb',u.status==='NEW'?'Registrace':'Stav ověření','user'],['katalog','Katalog','search']];
+ const n=[['katalog','Katalog','search'],['pujcky','Moje půjčky','swap'],['zadosti','Žádosti ke schválení','inbox',cntReq(u)],['zpravy','Zprávy','chat'],['nabidky','Moje nabídky','box'],['profil','Můj profil','user']];
+ if(isAdm(u)) n.push(['_','Správa domu'],['sousede','Čekající sousedé','users',cntPend(u)],['spory','Spory a incidenty','scale',cntDisp(u)],['kategorie','Kategorie a pravidla','tag'],['spravci','Správci a obyvatelé','shield']);
+ return n;
+}
+function renderSide(){
+ const u=me(),v=view();
+ const alias={detail:'katalog','novy-predmet':'nabidky',upravit:'nabidky',spor:S.role==='adm'?'eskalace':'spory'};
+ let top;
+ if(S.role==='adm') top=`<div class="plates"><div class="pl blue"><small>Platforma</small><b>3</b></div><div class="pl red"><small>domy</small><b>P2</b></div></div><p class="bn">Platform Ops · Praha 2</p>`;
+ else{const b=S.bld[u.b||'k48'];top=`<div class="plates" title="Číslo popisné a orientační"><div class="pl red"><small>${b.area}</small><b>${b.cp}</b></div><div class="pl blue"><small>${b.street}</small><b>${b.no}</b></div></div><p class="bn">${b.name}</p>`}
+ const tags=S.role==='adm'?['Globální administrátor']:[{NEW:'Neregistrovaný',PENDING_APPROVAL:'Čeká na ověření',REJECTED:'Bez přístupu',VERIFIED_RESIDENT:'Ověřený soused'}[u.status]||'',...(isAdm(u)?['Lokální správce']:[])];
+ $('#side').innerHTML=top+`<div class="mebox">${av(u)}<div><b>${esc(u.status==='NEW'?'Návštěvník':u.name)}</b>${u.flat?`<small>Byt ${esc(u.flat)}</small>`:''}<div class="tg">${tags.map(t=>`<span class="badge ${t==='Lokální správce'||t==='Globální administrátor'?'info':''}">${t}</span>`).join('')}</div>${u.suspended?'<span class="badge bad">Účet pozastaven</span>':''}</div></div>
+ <nav class="nav" aria-label="Hlavní navigace">${nav().map(n=>n[0]==='_'?`<p class="navsec">${n[1]}</p>`:`<button class="${v.s===n[0]||alias[v.s]===n[0]?'on':''}" data-a="go" data-s="${n[0]}">${ico(n[2])}<span>${n[1]}</span>${n[3]?`<span class="cnt">${n[3]}</span>`:''}</button>`).join('')}</nav>
+ <p class="sidefoot">Ukázková data prototypu · „dnes“ je ${fy(TODAY)}</p>`;
+}
+const ADM_S=['prehled','eskalace','audit','ciselniky','blokace','spor'],LOC_S=['sousede','spory','spor','kategorie','spravci'];
+function guard(){const v=view(),u=me();
+ if(S.role==='adm'){if(!ADM_S.includes(v.s)) S.v.adm={s:'prehled'};return}
+ if(u.status!=='VERIFIED_RESIDENT'){if(!['onb','katalog'].includes(v.s)) S.v[S.role]={s:'onb'};return}
+ if(v.s==='onb') S.v[S.role]={s:'katalog'};
+ if(LOC_S.includes(v.s)&&!isAdm(u)) S.v[S.role]={s:'katalog'};
+}
+function render(){guard();renderBar();renderSide();const v=view();$('#main').innerHTML=(SCR[v.s]||scrKatalog)(v.p);if(v.s==='katalog') renderResults();const ms=$('#msgs');if(ms) ms.scrollTop=ms.scrollHeight;renderModal()}
+function go(s,p){
+ if(S.lock&&S.lock.u===me().id&&!(s==='detail'&&p===S.lock.item)){S.lock=null;S.sel=null}
+ S.v[S.role]={s,p};S.calMsg=null;S.pform=false;S.katErr=null;
+ if(s==='novy-predmet'){S.fd={t:'',cat:'',desc:'',ic:'',img:'',fee:'',free:false,dep:'',max:'7',loc:me().flat?'Byt '+me().flat:''};S.ferr=null}
+ if(s==='upravit'){const i=I(p);S.fd={t:i.t,cat:i.cat,desc:i.desc,ic:i.ic,img:i.img||'',fee:i.fee?String(i.fee):'',free:i.fee===0,dep:String(i.dep),max:String(i.max),loc:i.loc};S.ferr=null;S.osel=null}
+ render();window.scrollTo(0,0);
+}
+
+/* ---------- katalog ---------- */
+function scrKatalog(){
+ const u=me();
+ if(u.status!=='VERIFIED_RESIDENT') return locked(u);
+ return `<div class="ph"><div><h1>Katalog domu</h1><p class="mut">${S.bld[u.b].name} · předměty od sousedů z vašeho domu</p></div><button class="btn" data-a="go" data-s="novy-predmet">+ Přidat předmět</button></div>
+ ${u.suspended?'<div class="alert bad">Váš účet je pozastaven správcem domu. Nemůžete vytvářet nové rezervace ani nabízet předměty.</div>':''}
+ <div class="toolbar"><label class="search">${ico('search')}<input id="q" type="search" placeholder="Hledat, např. vrtačka" value="${esc(S.f.q)}" aria-label="Hledat v katalogu"></label>
+ <select id="sort" aria-label="Řazení"><option value="new" ${S.f.sort==='new'?'selected':''}>Nejnovější</option><option value="cheap" ${S.f.sort==='cheap'?'selected':''}>Nejlevnější</option><option value="az" ${S.f.sort==='az'?'selected':''}>A–Z</option></select>
+ <label class="sw"><input type="checkbox" id="avail" ${S.f.avail?'checked':''}> Jen dostupné nyní</label>
+ <div class="seg" role="group" aria-label="Zobrazení"><button class="${S.f.mode==='grid'?'on':''}" data-a="mode" data-m="grid">Dlaždice</button><button class="${S.f.mode==='list'?'on':''}" data-a="mode" data-m="list">Seznam</button></div></div>
+ <div class="chips">${['Vše',...S.cats.map(c=>c.n)].map(c=>`<button class="chip ${S.f.cat===c?'on':''}" data-a="cat" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <div id="results"></div>`;
+}
+function renderResults(){
+ const el=$('#results');if(!el) return;const u=me();
+ let list=S.items.filter(i=>i.b===u.b&&i.st==='Aktivní'&&!i.hidden);
+ if(S.f.cat!=='Vše') list=list.filter(i=>i.cat===S.f.cat);
+ const q=S.f.q.trim().toLowerCase();if(q) list=list.filter(i=>(i.t+' '+i.cat+' '+i.desc).toLowerCase().includes(q));
+ if(S.f.avail) list=list.filter(i=>!busy(i));
+ list.sort(S.f.sort==='cheap'?(a,b)=>a.fee-b.fee||a.dep-b.dep:S.f.sort==='az'?(a,b)=>a.t.localeCompare(b.t,'cs'):(a,b)=>b.created.localeCompare(a.created));
+ if(!list.length){el.innerHTML=`<div class="empty"><h3>Žádné odpovídající předměty</h3><p class="mut">Zkuste jinou kategorii nebo zrušte filtry.</p><button class="btn sec" data-a="clearf">Zrušit filtry</button></div>`;return}
+ el.innerHTML=`<p class="count">${list.length} ${pl(list.length,'předmět','předměty','předmětů')}</p><div class="${S.f.mode==='grid'?'cards':'rows'}">${list.map(i=>{const b=busy(i),o=U(i.owner);
+  return `<button class="item" data-a="go" data-s="detail" data-p="${i.id}">${pic(i)}<span class="ib"><span class="ic">${esc(i.cat)}</span><strong>${esc(i.t)}</strong><span class="mut">${esc(o.name)} · byt ${esc(o.flat)}</span><span class="prices"><span>${feeT(i.fee)}</span><span class="mut">Kauce ${i.dep?kc(i.dep):'není'}</span></span><span class="bdgs">${b?`<span class="badge warn">Vypůjčeno do ${f(b.to)}</span>`:'<span class="badge ok">Dostupné</span>'}${i.owner===u.id?'<span class="badge info">Vaše nabídka</span>':''}</span></span></button>`}).join('')}</div>`;
+}
+function locked(u){
+ const t=u.status==='PENDING_APPROVAL'?['Čeká na schválení správcem','Vaše žádost o vstup do komunity domu byla odeslána lokálnímu správci. Katalog se vám zpřístupní hned po schválení.']:u.status==='REJECTED'?['Přístup zamítnut','Správce domu vaši žádost zamítl'+(u.rej?': „'+esc(u.rej)+'“':'.')+' Pokud jde o omyl, kontaktujte správce domu.']:['Katalog vidí jen ověření sousedé','Nejprve se zaregistrujte a ověřte příslušnost k domu.'];
+ return `<div class="card lockc">${bldArt()}<h1>${t[0]}</h1><p class="mut">${t[1]}</p>${u.status==='NEW'?'<button class="btn" data-a="go" data-s="onb">Zaregistrovat se</button>':''}</div>`;
+}
+
+/* ---------- detail a rezervace ---------- */
+function scrDetail(id){
+ const i=I(id);if(!i) return scrKatalog();const o=U(i.owner),u=me(),mine=i.owner===u.id;
+ return `<button class="back" data-a="go" data-s="katalog">← Zpět do katalogu</button>
+ <div class="detail"><div class="col">${pic(i,'big')}
+  <section class="card"><h2>Popis</h2><p>${esc(i.desc)}</p><dl class="kv"><dt>Denní poplatek</dt><dd>${feeT(i.fee)}</dd><dt>Vratná kauce</dt><dd>${i.dep?kc(i.dep):'Bez kauce'}</dd><dt>Max. délka výpůjčky</dt><dd>${dny(i.max)}</dd><dt>Místo předání</dt><dd>${esc(i.loc)}</dd></dl></section>
+  <section class="card owner">${av(o)}<div><strong>${esc(o.name)}</strong><span class="mut">Byt ${esc(o.flat)} · ★ ${o.rating??'–'} · ${o.onTime??'–'} % vráceno včas</span></div></section></div>
+ <div class="col"><div><span class="ic">${esc(i.cat)}</span><h1>${esc(i.t)}</h1></div>
+  <section class="card"><h2>Kalendář dostupnosti</h2>${calendar(i,'res')}</section>
+  ${mine?`<section class="card"><h2>Toto je vaše nabídka</h2><p class="mut">Sousedé si ji rezervují v kalendáři. Termíny pro vlastní potřebu blokujete v úpravě předmětu.</p><button class="btn sec" data-a="go" data-s="upravit" data-p="${i.id}">Upravit předmět</button></section>`:reserveBox(i)}
+ </div></div>`;
+}
+function reserveBox(i){
+ const u=me(),s=S.sel&&S.sel.item===i.id&&S.sel.u===u.id?S.sel:null;
+ if(u.suspended) return '<div class="alert bad">Váš účet je pozastaven – nelze vytvářet rezervace.</div>';
+ if(!s) return `<section class="card"><h2>Rezervace</h2><p class="mut">Vyberte v kalendáři první a poslední den výpůjčky. Maximální délka je ${dny(i.max)}.</p></section>`;
+ if(!s.to) return `<section class="card"><h2>Rezervace</h2><p>Začátek: <b>${fy(s.from)}</b>. Nyní vyberte poslední den výpůjčky – pro jednodenní výpůjčku klikněte na stejný den znovu.</p></section>`;
+ const n=ndays(s.from,s.to),tot=i.fee*n;
+ return `<section class="card"><h2>Shrnutí žádosti</h2>
+ <div class="ttl">${ico('clock')}<span>Termín je pro vás dočasně blokován. Žádost odešlete do <b id="ttl">${hms(S.lock?S.lock.exp-Date.now():0)}</b></span></div>
+ <dl class="sum"><dt>Termín</dt><dd>${rng(s.from,s.to)}</dd><dt>Počet dní</dt><dd>${dny(n)}</dd><dt>Denní poplatek</dt><dd>${feeT(i.fee)}</dd><dt>Vratná kauce</dt><dd>${i.dep?kc(i.dep):'Bez kauce'}</dd><dt class="tot">Celkem za výpůjčku</dt><dd class="tot">${tot?kc(tot):'Zdarma'}</dd></dl>
+ ${i.dep?'<p class="note">Kauce se předává fyzicky vlastníkovi při převzetí (hotově nebo převodem). Po bezvadném vrácení se vrací v plné výši.</p>':''}
+ <div class="fld" style="margin-top:12px"><label for="note">Zpráva pro vlastníka <span class="mut">(nepovinné)</span></label><textarea id="note" rows="3" placeholder="Účel výpůjčky, navrhovaný čas vyzvednutí…">${esc(S.note)}</textarea></div>
+ <div class="actions" style="margin-top:12px"><button class="btn" data-a="submitreq">Odeslat žádost o výpůjčku</button><button class="btn sec" data-a="cancelsel">Zrušit</button></div>
+ <button class="link" data-a="expire">Prototyp: simulovat vypršení 24h zámku</button></section>`;
+}
+function dayClick(ds,mode,iid){
+ const i=I(iid),u=me(),st=dayState(i,ds);S.calMsg=null;
+ if(mode==='res'&&i.owner===u.id) return;
+ if(st==='lock'){S.calMsg={k:'warn',t:'Termín je momentálně dočasně blokován jiným zájemcem. Zkuste to prosím za několik minut.'};return render()}
+ if(st!=='free'){S.calMsg={k:'info',t:st==='own'?'V tento den má vlastník předmět blokovaný pro vlastní použití.':st==='mine'?'Tento termín už máte rezervovaný.':'Tento den je již obsazen jinou výpůjčkou.'};return render()}
+ const cur=mode==='res'?S.sel:S.osel;let s=cur&&cur.item===iid&&cur.u===u.id?{...cur}:null;
+ if(!s||s.to||ds<s.from){if(mode==='res'&&S.lock&&S.lock.u===u.id) S.lock=null;s={item:iid,u:u.id,from:ds,to:null}}
+ else{const span=[];for(let x=s.from;x<=ds;x=add(x,1)) span.push(x);
+  const bad=span.find(x=>dayState(i,x)!=='free');
+  if(bad){S.calMsg={k:'bad',t:`Vybraný interval obsahuje obsazený den (${f(bad)}). Zvolte souvislý volný termín.`};s={item:iid,u:u.id,from:ds,to:null}}
+  else if(mode==='res'&&span.length>i.max){S.calMsg={k:'bad',t:`Maximální délka výpůjčky tohoto předmětu je ${dny(i.max)}. Vybrali jste ${dny(span.length)} – zámek nebyl aktivován.`}}
+  else{s.to=ds;if(mode==='res') S.lock={item:iid,u:u.id,from:s.from,to:ds,exp:Date.now()+864e5}}}
+ if(mode==='res') S.sel=s;else S.osel=s;
+ render();
+}
+setInterval(()=>{if(!S.lock) return;const left=S.lock.exp-Date.now();
+ if(left<=0){const mine=S.lock.u===me().id;S.lock=null;S.sel=null;if(mine) S.calMsg={k:'warn',t:'Platnost dočasné rezervace vypršela a termín byl uvolněn pro ostatní sousedy. Vyberte prosím termín znovu.'};render();return}
+ const el=$('#ttl');if(el) el.textContent=hms(left)},1000);
+
+/* ---------- moje půjčky ---------- */
+function scrPujcky(){
+ const u=me(),tab=S.ptab[S.role]||'bor';
+ const bor=S.loans.filter(l=>l.bor===u.id),ow=S.loans.filter(l=>own(l)===u.id);
+ const RK={Overdue:0,Dispute:1,Active:2,Approved:3,Pending:4,Returned:5,Resolved:6};
+ const list=(tab==='bor'?bor:ow).slice().sort((a,b)=>(RK[a.st]??9)-(RK[b.st]??9)||b.from.localeCompare(a.from));
+ return `<div class="ph"><div><h1>Moje půjčky</h1><p class="mut">Předání, vracení, prodloužení a vyúčtování kaucí</p></div></div>
+ <div class="tabs" role="tablist"><button role="tab" class="${tab==='bor'?'on':''}" data-a="ptab" data-t="bor">Moje výpůjčky (${bor.length})</button><button role="tab" class="${tab==='own'?'on':''}" data-a="ptab" data-t="own">Půjčené sousedům (${ow.length})</button></div>
+ ${list.length?list.map(l=>loanCard(l,tab)).join(''):`<div class="empty"><h3>Zatím tu nic není</h3><p class="mut">${tab==='bor'?'Najděte si něco v katalogu domu.':'Až si od vás soused něco půjčí, uvidíte to zde.'}</p></div>`}`;
+}
+function loanCard(l,side){
+ const i=I(l.item),o=U(side==='bor'?i.owner:l.bor),d=S.disputes.find(x=>x.loan===l.id),n=ndays(l.from,l.to),a=[];
+ const B=(lab,act,cls='sec')=>`<button class="btn sm ${cls}" data-a="${act}" data-l="${l.id}">${lab}</button>`;
+ let info='';
+ if(l.st==='Active'){const left=ndays(TODAY,l.to)-1;info+=`<p class="cd ${left<=1?'warn':''}">${ico('clock',16)} Vrátit do ${fy(l.to)} · ${left<=0?'dnes':'zbývá '+dny(left)}</p>`}
+ if(side==='bor'){
+  if(l.st==='Pending') a.push(B('Otevřít chat','chat'),B('Zrušit žádost','cancelreq','bad'));
+  if(l.st==='Approved') a.push(B('Domluvit předání','chat',''),B('Stornovat','cancelreq','bad'));
+  if(l.st==='Active'){if(l.ext&&l.ext.st==='Pending') info+=`<div class="alert warn">Žádost o prodloužení do ${fy(l.ext.to)} čeká na schválení vlastníkem.</div>`;else a.push(B('Požádat o prodloužení','m-ext',''));a.push(B('Otevřít chat','chat'))}
+ }else{
+  if(l.st==='Pending') a.push(B('Schválit','approve','ok'),B('Zamítnout','reject','bad'));
+  if(l.st==='Approved') a.push(B('Potvrdit předání','m-hand',''),B('Otevřít chat','chat'));
+  if(l.st==='Active'){if(l.ext&&l.ext.st==='Pending'){info+=`<div class="alert warn">Soused žádá o prodloužení do ${fy(l.ext.to)}: „${esc(l.ext.why)}“</div>`;a.push(B('Schválit prodloužení','extok','ok'),B('Zamítnout prodloužení','extno','bad'))}a.push(B('Potvrdit vrácení','m-ret',''),B('Nahlásit problém','m-prob','bad'))}
+ }
+ if(l.st==='Returned'){const r=rateInfo(l,side);info+=r.info;a.push(r.btn)}
+ if(d){info+=dispInfo(d,l);a.push(...dispActs(d,side))}
+ return `<article class="loan card">${pic(i,'sm')}<div><div class="lt"><strong>${esc(i.t)}</strong>${bdg(LST,l.st)}</div>
+ <p class="mut">${side==='bor'?'Půjčuje':'Pro'}: ${esc(o.name)} · byt ${esc(o.flat)}</p>
+ <p class="meta"><span>Termín <b>${rng(l.from,l.to)}</b></span><span>${dny(n)}</span><span>Poplatek <b>${l.fee?kc(l.fee):'zdarma'}</b></span><span>Kauce <b>${l.dep?kc(l.dep):'–'}</b> · ${DST[l.depSt]}</span></p>${info}</div><div class="la">${a.join('')}</div></article>`;
+}
+function rateInfo(l,side){
+ const k=side==='bor'?'bor':'own',ok=side==='bor'?'own':'bor',dl=add(l.ret||l.to,14);
+ const st=r=>'★'.repeat(r.s)+'☆'.repeat(5-r.s);
+ if(l.rev[k]&&l.rev[ok]) return {info:`<div class="rev"><b>Hodnocení od souseda:</b> ${st(l.rev[ok])} ${esc(l.rev[ok].x)}<br><span class="mut">Vaše hodnocení: ${st(l.rev[k])} ${esc(l.rev[k].x)}</span></div>`,btn:'<span class="badge ok">Hodnocení zveřejněno</span>'};
+ if(l.rev[k]) return {info:`<p class="note">Vaše hodnocení je skryté, dokud neohodnotí i protistrana (nejpozději do ${fy(dl)}).</p>`,btn:'<button class="btn sm sec" disabled>Čeká na hodnocení protistrany</button>'};
+ if(TODAY>dl) return {info:'',btn:'<span class="badge">Lhůta pro hodnocení vypršela</span>'};
+ return {info:l.rev[ok]?'<p class="note">Soused vás už ohodnotil. Jeho hodnocení uvidíte, až ohodnotíte i vy.</p>':`<p class="note">Ohodnotit můžete do ${fy(dl)}.</p>`,btn:`<button class="btn sm" data-a="m-rate" data-l="${l.id}">Ohodnotit</button>`};
+}
+function dispInfo(d,l){
+ let t=`<div class="alert ${['Resolved','Dismissed'].includes(d.st)?'ok':'bad'}"><b>Spor: ${esc(d.reason)}</b> · ${SST[d.st][0]}<br>${esc(d.desc)}<br>Navržená srážka z kauce: <b>${kc(d.claim)}</b>`;
+ if(d.res) t+=`<br><b>Rozhodnutí (${esc(d.res.by)}):</b> vlastníkovi ${kc(d.res.w)}, vypůjčiteli ${kc(l.dep-d.res.w)}. ${esc(d.res.just)}`;
+ if(d.st==='EscalatedGlobal') t+=`<br>Důvod eskalace: ${esc(d.esc)}`;
+ return t+'</div>';
+}
+function dispActs(d,side){
+ const u=me(),out=[];
+ if(d.st==='Open'){if(d.def===u.id) out.push(`<button class="btn sm ok" data-a="agree" data-d="${d.id}">Souhlasit se srážkou ${kc(d.claim)}</button>`);out.push(`<button class="btn sm sec" data-a="m-arb" data-d="${d.id}">Předat správci k arbitráži</button>`)}
+ if(['Resolved','Dismissed'].includes(d.st)&&d.res&&d.res.local&&!d.appealed) out.push(`<button class="btn sm sec" data-a="m-appeal" data-d="${d.id}">Podat odvolání k podpoře platformy</button>`);
+ return out;
+}
+
+/* ---------- žádosti ---------- */
+function scrZadosti(){
+ const u=me(),pend=S.loans.filter(l=>l.st==='Pending'&&own(l)===u.id),ext=S.loans.filter(l=>l.ext&&l.ext.st==='Pending'&&own(l)===u.id),done=S.done.filter(x=>x.o===u.id);
+ return `<div class="ph"><div><h1>Žádosti ke schválení</h1><p class="mut">Posuďte žádosti sousedů o vaše předměty</p></div></div>
+ ${pend.length||ext.length?'':'<div class="empty"><h3>Žádné nevyřízené žádosti</h3><p class="mut">Nové žádosti se objeví zde a v notifikacích.</p></div>'}
+ ${pend.map(reqCard).join('')}
+ ${ext.length?'<h2 class="sh">Žádosti o prodloužení</h2>'+ext.map(l=>{const i=I(l.item),b=U(l.bor);return `<article class="card req"><div class="rq">${av(b)}<div class="rqm"><strong>${esc(b.name)}</strong> <span class="mut">byt ${esc(b.flat)}</span><p class="mut">${esc(i.t)} · prodloužení z ${fy(l.to)} na <b>${fy(l.ext.to)}</b> · nový poplatek ${kc(i.fee*ndays(l.from,l.ext.to))}</p></div></div><blockquote>„${esc(l.ext.why)}“</blockquote><div class="actions"><button class="btn ok" data-a="extok" data-l="${l.id}">Schválit prodloužení</button><button class="btn bad" data-a="extno" data-l="${l.id}">Zamítnout</button></div></article>`}).join(''):''}
+ ${done.length?`<h2 class="sh">Vyřízené dnes</h2><div class="card"><table class="stack"><thead><tr><th>Čas</th><th>Předmět</th><th>Zájemce</th><th>Výsledek</th></tr></thead><tbody>${done.map(x=>`<tr><td>${x.at}</td><td>${esc(x.t)}</td><td>${esc(x.b)}</td><td><span class="badge ${x.r==='Schváleno'?'ok':'bad'}">${x.r}</span></td></tr>`).join('')}</tbody></table></div>`:''}`;
+}
+function reqCard(l){
+ const i=I(l.item),b=U(l.bor),c=conflicts(l),hard=c.some(x=>x.hard),n=ndays(l.from,l.to);
+ return `<article class="card req"><div class="rq">${av(b)}<div class="rqm"><div class="lt"><strong>${esc(b.name)}</strong><span class="mut">byt ${esc(b.flat)}</span></div><p class="meta"><span>★ <b>${b.rating??'–'}</b></span><span>Včas vráceno <b>${b.onTime??'–'} %</b></span><span><b>${b.loans||0}</b> výpůjček</span></p></div><span class="badge warn">Čeká na schválení</span></div>
+ <div class="rqb">${pic(i,'sm')}<dl class="sum" style="margin:0"><dt>Předmět</dt><dd>${esc(i.t)}</dd><dt>Termín</dt><dd>${rng(l.from,l.to)} · ${dny(n)}</dd><dt>Poplatek celkem</dt><dd>${l.fee?kc(l.fee):'Zdarma'}</dd><dt>Vratná kauce</dt><dd>${l.dep?kc(l.dep):'Bez kauce'}</dd></dl></div>
+ ${l.note?`<blockquote>„${esc(l.note)}“</blockquote>`:''}${c.map(x=>`<div class="alert warn">${x.t}</div>`).join('')}
+ <div class="actions"><button class="btn ok" data-a="approve" data-l="${l.id}" ${hard?'disabled':''}>Schválit</button><button class="btn bad" data-a="reject" data-l="${l.id}">Zamítnout</button><button class="btn sec" data-a="chat" data-l="${l.id}">Napsat zprávu</button></div>
+ ${hard?'<p class="note">Termín koliduje – před schválením navrhněte zájemci v chatu úpravu termínu.</p>':''}</article>`;
+}
+
+/* ---------- zprávy ---------- */
+function scrZpravy(){
+ const u=me(),ls=S.loans.filter(l=>S.threads[l.id]&&(l.bor===u.id||own(l)===u.id)).sort((a,b)=>(b.created||'').localeCompare(a.created||''));
+ const head='<div class="ph"><div><h1>Zprávy</h1><p class="mut">Každá konverzace je vázaná na konkrétní výpůjčku</p></div></div>';
+ if(!ls.length) return head+'<div class="empty"><h3>Zatím žádné konverzace</h3><p class="mut">Vlákno vznikne s první žádostí o výpůjčku.</p></div>';
+ let cur=S.thr[S.role];if(!ls.find(l=>l.id===cur)) cur=ls[0].id;S.thr[S.role]=cur;
+ const l=L(cur),i=I(l.item),other=U(l.bor===u.id?i.owner:l.bor),ownr=own(l)===u.id;
+ let ctx='';if(ownr&&l.st==='Approved') ctx=`<button class="btn sm" data-a="m-hand" data-l="${l.id}">Potvrdit předání</button>`;if(ownr&&l.st==='Active') ctx=`<button class="btn sm" data-a="m-ret" data-l="${l.id}">Potvrdit vrácení</button>`;
+ const canProp=['Approved','Active'].includes(l.st);
+ return head+`<div class="chat"><div class="thl">${ls.map(x=>{const xi=I(x.item),xo=U(x.bor===u.id?xi.owner:x.bor),last=S.threads[x.id][S.threads[x.id].length-1];
+  return `<button class="th ${x.id===cur?'on':''}" data-a="thr" data-l="${x.id}">${av(xo)}<span class="tx"><b>${esc(xo.name)}</b><small>${esc(xi.t)}</small><small>${esc(last.t==='prop'?'Návrh předání':last.t==='photo'?'Fotografie':last.x)}</small></span></button>`}).join('')}</div>
+ <div class="conv"><div class="ch">${pic(i,'xs')}<div class="chm"><strong>${esc(i.t)}</strong><span class="mut">${esc(other.name)} · byt ${esc(other.flat)} · ${rng(l.from,l.to)}</span></div>${bdg(LST,l.st)}${ctx}</div>
+ <div class="msgs" id="msgs">${S.threads[cur].map((m,k)=>msg(m,l,k)).join('')}</div>
+ ${S.pform?propForm(l,i):`<div class="comp"><label class="att" title="Přiložit fotografii">${ico('clip')}<input type="file" id="photo" accept="image/*" aria-label="Přiložit fotografii"></label><input type="text" id="msg" placeholder="Napište zprávu…" autocomplete="off" aria-label="Zpráva"><button class="btn" data-a="send">Odeslat</button>${canProp?'<button class="btn sec" data-a="pform">Navrhnout předání</button>':''}</div>`}
+ </div></div>`;
+}
+function msg(m,l,k,ro){
+ const u=me();
+ if(m.t==='sys') return `<div class="sys">${esc(m.x)} · ${esc(m.at)}</div>`;
+ if(m.t==='prop'){const mine=m.by===u.id;
+  return `<div class="prop"><div class="lt"><strong>Návrh předání</strong><span class="badge ${m.st==='Potvrzeno'?'ok':m.st==='Nahrazeno'?'':'warn'}">${m.st}</span></div><dl class="sum"><dt>Den</dt><dd>${cap(DNY[D(m.day).getDay()])} ${fy(m.day)}</dd><dt>Čas</dt><dd>${esc(m.time)}</dd><dt>Místo</dt><dd>${esc(m.place)}</dd></dl><p class="note">Navrhl(a) ${esc(U(m.by).name)} · ${esc(m.at)}</p>${m.st==='Navrženo'&&!mine&&!ro?`<div class="actions" style="margin-top:8px"><button class="btn sm ok" data-a="propok" data-l="${l.id}" data-k="${k}">Potvrdit</button><button class="btn sm sec" data-a="pform">Navrhnout jiný termín</button></div>`:''}</div>`}
+ const mine=!ro&&m.by===u.id,it=l?I(l.item):null;
+ const body=m.t==='photo'?(m.src?`<img src="${esc(m.src)}" alt="${esc(m.cap||'Fotografie')}">`:`<span class="pic ${CATC[it?it.cat:'']||'c3'}"><svg viewBox="0 0 64 64" aria-hidden="true">${ART[it?it.ic:'box']}</svg></span>`)+(m.cap?`<span>${esc(m.cap)}</span>`:''):`<span>${esc(m.x)}</span>`;
+ return `<div class="b ${mine?'me':''}">${mine?'':`<b class="who">${esc(U(m.by).name)}</b>`}${body}<small>${esc(m.at)}</small></div>`;
+}
+function propForm(l,i){const day=l.st==='Active'?l.to:(l.from>TODAY?add(l.from,-1):add(TODAY,1));
+ return `<div class="pf"><h3>Navrhnout předání</h3><div class="fg"><div class="fld"><label for="pd">Den</label><input type="date" id="pd" value="${day}" min="${TODAY}"></div><div class="fld"><label for="pt">Čas</label><input type="time" id="pt" value="18:30"></div><div class="fld"><label for="pp">Místo převzetí</label><input type="text" id="pp" value="${esc(i.loc)}"></div></div><div id="perr"></div><div class="actions" style="margin-top:12px"><button class="btn" data-a="propsend" data-l="${l.id}">Odeslat návrh</button><button class="btn sec" data-a="pformx">Zrušit</button></div></div>`}
+
+/* ---------- moje nabídky a formulář ---------- */
+function scrNabidky(){
+ const u=me(),my=S.items.filter(i=>i.owner===u.id);
+ return `<div class="ph"><div><h1>Moje nabídky</h1><p class="mut">Předměty, které nabízíte sousedům v domě</p></div><button class="btn" data-a="go" data-s="novy-predmet">+ Přidat předmět</button></div>
+ ${my.length?my.map(i=>{const st=istat(i),cnt=S.loans.filter(l=>l.item===i.id&&['Returned','Resolved'].includes(l.st)).length;
+  return `<article class="loan card">${pic(i,'sm')}<div><div class="lt"><strong>${esc(i.t)}</strong><span class="badge ${{'Aktivní':'ok','Vypůjčeno':'brick','Pozastaveno':'warn'}[st]||''}">${st}</span>${i.hidden?'<span class="badge bad">Skryto správcem</span>':''}</div><p class="mut">${esc(i.cat)} · ${feeT(i.fee)} · kauce ${i.dep?kc(i.dep):'není'} · max. ${dny(i.max)}</p><p class="meta"><span>Dokončené výpůjčky <b>${cnt}</b></span>${i.own.length?`<span>Vlastní použití <b>${i.own.map(r=>f(r[0])+'–'+f(r[1])).join(', ')}</b></span>`:''}</p></div>
+  <div class="la"><button class="btn sm sec" data-a="go" data-s="upravit" data-p="${i.id}">Upravit předmět</button>${st==='Koncept'?`<button class="btn sm" data-a="publish" data-i="${i.id}">Publikovat</button>`:i.st==='Pozastaveno'?`<button class="btn sm ok" data-a="pause" data-i="${i.id}">Aktivovat nabídku</button>`:`<button class="btn sm sec" data-a="pause" data-i="${i.id}">Pozastavit nabídku</button>`}${i.st==='Aktivní'?`<button class="btn sm sec" data-a="go" data-s="detail" data-p="${i.id}">Zobrazit v katalogu</button>`:''}</div></article>`}).join(''):'<div class="empty"><h3>Zatím nic nenabízíte</h3><p class="mut">Vrtačka ve sklepě by mohla pomoct sousedům.</p><button class="btn" data-a="go" data-s="novy-predmet">Přidat první předmět</button></div>'}`;
+}
+function scrForm(p){
+ const edit=view().s==='upravit',i=edit?I(p):null,fd=S.fd,E=k=>S.ferr&&S.ferr.f.includes(k)?'err':'';
+ const prev=fd.img?`<span class="pic c6"><img src="${esc(fd.img)}" alt="Náhled fotografie"></span>`:fd.ic?`<span class="pic ${CATC[fd.cat]||'c6'}"><svg viewBox="0 0 64 64" aria-hidden="true">${ART[fd.ic]}</svg></span>`:`<span class="pic c6">${ico('camera',30)}</span>`;
+ return `<button class="back" data-a="go" data-s="nabidky">← Moje nabídky</button><h1>${edit?'Upravit předmět':'Přidat předmět'}</h1><p class="mut">${edit?'Změny se okamžitě projeví v detailu předmětu v katalogu.':'Nabídněte věc, kterou mohou sousedé potřebovat. Pole s hvězdičkou jsou povinná.'}</p>
+ ${S.ferr?`<div class="alert bad" role="alert">${S.ferr.m}</div>`:''}
+ <div class="form" id="pform" style="margin-top:16px">
+  <div class="fld ${E('t')}"><label for="t">Název předmětu *</label><input type="text" id="t" value="${esc(fd.t)}" placeholder="Např. Příklepová vrtačka Bosch"></div>
+  <div class="fg"><div class="fld ${E('cat')}"><label for="cat">Kategorie *</label><select id="cat"><option value="">Vyberte kategorii</option>${S.cats.map(c=>`<option ${fd.cat===c.n?'selected':''}>${esc(c.n)}</option>`).join('')}</select></div>
+  <div class="fld ${E('loc')}"><label for="loc">Preferované místo předání *</label><input type="text" id="loc" value="${esc(fd.loc)}" placeholder="Např. byt 2.04, sklepní kóje 7"></div></div>
+  <div class="fld ${E('desc')}"><label for="desc">Popis stavu, parametrů a instrukcí *</label><textarea id="desc" rows="4" placeholder="Stav, příslušenství, instrukce k použití…">${esc(fd.desc)}</textarea></div>
+  <div class="fld ${E('img')}"><label class="l">Fotografie *</label><div class="drop">${prev}<div><label class="btn sec sm" for="img">Nahrát fotografii</label><input type="file" id="img" accept="image/*" class="vh"><p class="h">nebo pro prototyp zvolte ilustraci:</p><select id="ic" aria-label="Ilustrace"><option value="">—</option>${Object.keys(ARTN).map(k=>`<option value="${k}" ${fd.ic===k?'selected':''}>${ARTN[k]}</option>`).join('')}</select></div></div></div>
+  <div class="fg"><div class="fld ${E('fee')}"><label for="fee">Denní poplatek (Kč)</label><input type="number" id="fee" min="0" step="10" value="${esc(fd.fee)}" ${fd.free?'disabled':''}><label class="check"><input type="checkbox" id="free" ${fd.free?'checked':''}> Zdarma</label></div>
+  <div class="fld ${E('dep')}"><label for="dep">Vratná kauce (Kč) *</label><input type="number" id="dep" min="0" step="100" value="${esc(fd.dep)}"><p class="h">Limit domu ${kc(S.rules.maxDep)}${fd.cat&&S.cats.find(c=>c.n===fd.cat)?' · doporučeno pro kategorii do '+kc(S.cats.find(c=>c.n===fd.cat).dep):''}</p></div>
+  <div class="fld ${E('max')}"><label for="max">Max. délka výpůjčky (dní) *</label><input type="number" id="max" min="1" max="${S.rules.maxDays}" value="${esc(fd.max)}"><p class="h">Pravidla domu: nejvýše ${dny(S.rules.maxDays)}</p></div></div>
+  <div class="actions">${edit?'<button class="btn" data-a="fsave" data-m="save">Uložit změny</button>':'<button class="btn" data-a="fsave" data-m="pub">Publikovat nabídku</button><button class="btn sec" data-a="fsave" data-m="draft">Uložit koncept</button>'}<button class="btn sec" data-a="go" data-s="nabidky">Zrušit</button></div>
+ </div>${edit?ownCal(i):''}`;
+}
+function ownCal(i){
+ const s=S.osel&&S.osel.item===i.id&&S.osel.to?S.osel:null;
+ return `<section class="card" style="margin-top:28px;max-width:760px"><h2>Blokace pro vlastní potřebu</h2><p class="mut">Označte v kalendáři interval, kdy předmět potřebujete sami. Sousedé si ho v tu dobu nebudou moci rezervovat.</p>${calendar(i,'own')}
+ ${s?`<div class="actions" style="margin-top:12px"><button class="btn" data-a="ownblock" data-i="${i.id}">Zablokovat ${rng(s.from,s.to)} pro vlastní potřebu</button></div>`:''}
+ ${i.own.length?`<h3 style="margin-top:18px">Zablokované termíny</h3><ul class="ol">${i.own.map((r,k)=>`<li><span>${rng(r[0],r[1])} · <span class="badge">Vlastní použití</span></span><button class="btn sm sec" data-a="ownrm" data-i="${i.id}" data-k="${k}">Odebrat</button></li>`).join('')}</ul>`:''}</section>`;
+}
+
+/* ---------- profil ---------- */
+const PREV={petr:[['eva',5,'Vrtačka jako nová, Petr vše ochotně vysvětlil.'],['hana',5,'Rychlá domluva, stan byl čistý a kompletní.']],jana:[['martin',5,'Spolehlivá sousedka, vše vráceno v pořádku.']],martin:[['petr',4,'Myčka funguje skvěle, jen chyběla hadice navíc.']]};
+function scrProfil(){
+ const u=me(),adm=isAdm(u),b=S.bld[u.b],nAdm=S.admins[u.b].length;
+ const revs=(PREV[u.id]||[]).map(r=>({from:U(r[0]).name,s:r[1],x:r[2]}));
+ S.loans.forEach(l=>{if(!(l.rev.own&&l.rev.bor)) return;const i=I(l.item);if(l.bor===u.id) revs.unshift({from:U(i.owner).name,s:l.rev.own.s,x:l.rev.own.x});if(i.owner===u.id) revs.unshift({from:U(l.bor).name,s:l.rev.bor.s,x:l.rev.bor.x})});
+ const cand=S.cands.find(c=>c.u===u.id&&c.st==='Pending'),nom=S.nom[u.id];
+ const crit=[['Plně ověřený profil souseda',u.status==='VERIFIED_RESIDENT'],[`Alespoň 3 dokončené výpůjčky bez incidentu (máte ${u.loans||0})`,(u.loans||0)>=3],[`Průměrné hodnocení alespoň 4,5 (máte ${u.rating??'–'})`,(u.rating||0)>=4.5],[`Volná kapacita správců v domě (${nAdm} ze 3)`,nAdm<3]];
+ const okAll=crit.every(c=>c[1]);let comm;
+ if(adm) comm=`<div class="alert ok">Jste lokálním správcem domu (${nAdm} ze 3 správců). Správa domu je v levém menu.</div>`;
+ else if(nom) comm=`<div class="alert info">Správce ${esc(U(nom).name)} vás jmenoval svým zástupcem.</div><div class="actions"><button class="btn" data-a="nomok">Přijmout roli správce</button><button class="btn sec" data-a="nomno">Odmítnout</button></div>`;
+ else if(cand) comm=`<div class="alert warn">Kandidatura odeslána ${fy(cand.at)} a čeká na schválení stávajícím správcem. Bez reakce do 30 dnů ji posoudí globální administrátor.</div>`;
+ else comm=`<ul class="crit">${crit.map(c=>`<li class="${c[1]?'y':'n'}">${ico(c[1]?'check':'x',18)}<span>${c[0]}</span></li>`).join('')}</ul>${okAll?'':'<div class="alert warn">Kandidaturu zatím nelze podat – nejsou splněny všechny podmínky výše.</div>'}<button class="btn" data-a="cand" ${okAll?'':'disabled'}>Kandidovat na správce domu</button>`;
+ return `<div class="ph"><div><h1>Můj profil</h1><p class="mut">Veřejná část účtu, kterou vidí sousedé</p></div></div>
+ <div class="two"><div>
+  <section class="card owner">${av(u,'lg')}<div><h2 style="margin:0">${esc(u.name)}</h2><span class="mut">Byt ${esc(u.flat)} · ${b.name}</span><div class="tg"><span class="badge ok">Ověřený soused</span>${adm?'<span class="badge info">Lokální správce</span>':''}</div></div></section>
+  <div class="kpis" style="margin:0"><div class="card kpi"><b>${u.rating??'–'}</b><span class="mut">Průměrné hodnocení</span></div><div class="card kpi"><b>${u.loans||0}</b><span class="mut">Dokončené výpůjčky</span></div><div class="card kpi"><b>${u.onTime!=null?u.onTime+NB+'%':'–'}</b><span class="mut">Včasné vracení</span></div></div>
+  <section class="card"><h2>Hodnocení od sousedů</h2>${revs.length?revs.map(r=>`<div class="rev"><b>${esc(r.from)}</b> <span style="color:var(--warn)">${'★'.repeat(r.s)}${'☆'.repeat(5-r.s)}</span><br>${esc(r.x)}</div>`).join(''):'<p class="mut">Zatím žádná zveřejněná hodnocení.</p>'}<p class="note">Hodnocení se zveřejní až poté, co ohodnotí obě strany, nebo po 14 dnech.</p></section>
+ </div><div>
+  <section class="card"><h2>Správa komunity</h2><p class="mut">Lokální správce schvaluje nové sousedy a nestranně rozhoduje spory v domě. Dům může mít 1–3 správce.</p>${comm}</section>
+  <section class="card"><h2>Pravidla komunity</h2><p class="rules">${esc(S.rules.text).replace(/\n/g,'<br>')}</p><p class="note">Max. délka výpůjčky ${dny(S.rules.maxDays)} · max. kauce ${kc(S.rules.maxDep)}</p></section>
+ </div></div>`;
+}
+
+/* ---------- registrace ---------- */
+const FLATS=[];for(let p=1;p<=6;p++)for(let n=1;n<=4;n++)FLATS.push(p+'.'+String(n).padStart(2,'0'));
+function scrOnb(){
+ const u=me();
+ if(u.status==='PENDING_APPROVAL') return `<div class="hero card">${bldArt()}<div><span class="badge warn">PENDING_APPROVAL</span><h1 style="margin-top:8px">Čeká na schválení správcem</h1><p class="mut">Žádost o vstup do komunity domu ${S.bld[u.b].name}, byt ${esc(u.flat)}, byla odeslána lokálnímu správci.</p>
+  <ul class="tl" style="margin-top:14px"><li><b>Registrace dokončena</b><br><span class="mut">${esc(u.email)}</span></li><li><b>Žádost odeslána správci</b><br><span class="mut">${fy(u.req)}</span></li><li><b>Ověření lokálním správcem</b><br><span class="mut">Správce porovná údaje s domovním seznamem</span></li><li><b>Přístup ke katalogu a rezervacím</b></li></ul>
+  <p class="note">Prototyp: přepněte na roli Lokální správce → Čekající sousedé a žádost schvalte nebo zamítněte.</p></div></div>`;
+ if(u.status==='REJECTED') return `<div class="card lockc">${bldArt()}<h1>Přístup zamítnut</h1><p class="mut">Důvod od správce: „${esc(u.rej)}“</p><button class="btn" data-a="regagain">Podat novou žádost</button></div>`;
+ const E=k=>S.rerr&&S.rerr.f.includes(k)?'err':'',err=S.rerr?`<div class="alert bad" role="alert">${S.rerr.m}</div>`:'';
+ if(S.onb==='welcome') return `<div class="hero card">${bldArt()}<div><h1>Půjčujte si věci od sousedů z domu</h1><p class="mut">Vrtačka, žebřík nebo stan – bez nákupu a bez cesty do půjčovny. Vratná kauce a domovní pravidla chrání vlastníky, zaslepené hodnocení buduje férovou důvěru.</p><div class="actions" style="margin-top:16px"><button class="btn" data-a="onb" data-st="reg1">Zaregistrovat se</button></div><p class="note">Přístup mají jen ověření obyvatelé domu.</p></div></div>`;
+ if(S.onb==='reg1') return `<div class="card" style="max-width:640px"><div class="steps"><span class="on">1 · Osobní údaje</span><span>2 · Dům a byt</span></div><h1>Registrace</h1>${err}
+  <div class="form" style="margin-top:12px"><div class="fg"><div class="fld ${E('rj')}"><label for="rj">Jméno *</label><input type="text" id="rj" value="${esc(S.reg.rj||'Tomáš')}"></div><div class="fld ${E('rp')}"><label for="rp">Příjmení *</label><input type="text" id="rp" value="${esc(S.reg.rp||'Bílek')}"></div></div>
+  <div class="fld ${E('re')}"><label for="re">E-mail *</label><input type="email" id="re" value="${esc(S.reg.re||'')}" placeholder="vas@email.cz" autocomplete="email"></div>
+  <div class="fld ${E('rh')}"><label for="rh">Heslo *</label><input type="password" id="rh" autocomplete="new-password"><p class="h">Alespoň 8 znaků</p></div>
+  <label class="check ${E('rs')}"><input type="checkbox" id="rs" ${S.reg.rs?'checked':''}> Souhlasím s pravidly komunity a zpracováním osobních údajů *</label>
+  <div class="actions"><button class="btn" data-a="reg1">Pokračovat</button><button class="btn sec" data-a="onb" data-st="welcome">Zpět</button></div></div></div>`;
+ return `<div class="card" style="max-width:640px"><div class="steps"><span>1 · Osobní údaje</span><span class="on">2 · Dům a byt</span></div><h1>Váš dům a byt</h1>${err}
+  <div class="form" style="margin-top:12px"><div class="fg"><div class="fld"><label for="rb">Dům *</label><select id="rb">${Object.entries(S.bld).map(([k,b])=>`<option value="${k}" ${(S.reg.rb||'k48')===k?'selected':''}>${b.name}</option>`).join('')}</select></div>
+  <div class="fld ${E('rf')}"><label for="rf">Číslo bytu *</label><select id="rf"><option value="">Vyberte byt</option>${FLATS.map(x=>`<option ${S.reg.rf===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
+  <div class="fld ${E('rk')}"><label for="rk">Domovní zvací kód</label><input type="text" id="rk" value="${esc(S.reg.rk||'')}" placeholder="Např. z domovní nástěnky nebo od SVJ" autocomplete="off"><p class="h">Prototyp: platný kód domu Korunní 48 je ${esc(S.bld.k48.code)}</p></div>
+  <div class="actions"><button class="btn" data-a="regcode">Ověřit kódem a vstoupit</button><button class="btn sec" data-a="regpend">Nemám kód – požádat správce</button><button class="btn sec" data-a="onb" data-st="reg1">Zpět</button></div></div></div>`;
+}
+
+/* ---------- správa domu ---------- */
+function scrSousede(){
+ const u=me(),b=S.bld[u.b],p=Object.values(S.users).filter(x=>x.b===u.b&&x.status==='PENDING_APPROVAL');
+ const occ=x=>Object.values(S.users).some(o=>o.id!==x.id&&o.b===x.b&&o.flat===x.flat&&o.status==='VERIFIED_RESIDENT');
+ return `<div class="ph"><div><h1>Čekající sousedé</h1><p class="mut">${b.name} · žádosti o vstup do komunity</p></div></div>
+ <div class="two"><div>${p.length?`<div class="card"><table class="stack"><thead><tr><th>Soused</th><th>Kontakt</th><th>Byt</th><th>Žádost</th><th></th></tr></thead><tbody>${p.map(x=>`<tr><td><span class="who2">${av(x)}<b>${esc(x.name)}</b></span></td><td>${esc(x.email)}</td><td>${esc(x.flat)}${occ(x)?'<br><span class="badge warn">Byt má registrovaného člena</span>':''}</td><td>${fy(x.req)}</td><td><div class="actions"><button class="btn sm ok" data-a="uok" data-u="${x.id}">Schválit přístup</button><button class="btn sm bad" data-a="m-urej" data-u="${x.id}">Zamítnout</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty"><h3>Fronta je prázdná</h3><p class="mut">Všechny žádosti o vstup jsou vyřízené.</p></div>'}</div>
+ <div><section class="card"><h2>Domovní kód</h2><p class="mut">Sousedé, kteří při registraci zadají platný kód z domovní nástěnky, jsou ověřeni automaticky bez fronty.</p><p class="code">${esc(b.code)}</p><button class="btn sec sm" data-a="newcode">Vygenerovat nový kód</button></section>
+ <section class="card"><h2>Jak ověřovat</h2><p class="mut">Porovnejte jméno a číslo bytu s domovním seznamem nájemníků nebo s osobní znalostí. Zamítnutí vyžaduje uvedení důvodu.</p></section></div></div>`;
+}
+function scrSpory(){
+ const u=me(),ds=S.disputes.filter(d=>d.b===u.b);
+ return `<div class="ph"><div><h1>Spory a incidenty</h1><p class="mut">${S.bld[u.b].name} · primární arbitráž a rozdělení kauce</p></div></div>
+ <div class="alert info">Pokud jste účastníkem sporu, případ se automaticky předá jinému nezávislému správci domu, nebo – pokud žádný není – globálnímu administrátorovi.</div>
+ ${ds.length?`<div class="card"><table class="stack"><thead><tr><th>Předmět</th><th>Účastníci</th><th>Důvod</th><th class="n">Nárok / kauce</th><th>Stav</th><th></th></tr></thead><tbody>${ds.map(d=>{const x=dI(d),party=[d.own,d.bor].includes(u.id);
+  return `<tr><td><b>${esc(x.t)}</b><br><span class="mut">${fy(d.created)}</span></td><td>${esc(U(d.own).name)} → ${esc(U(d.bor).name)}</td><td>${esc(d.reason)}</td><td class="n">${kc(d.claim)} / ${kc(x.dep)}</td><td>${bdg(SST,d.st)}${party?'<br><span class="badge warn">Střet zájmů</span>':''}</td><td>${party?'<span class="mut">Nemůžete rozhodovat</span>':`<button class="btn sm ${d.arb===u.id&&d.st==='InReviewLocal'?'':'sec'}" data-a="go" data-s="spor" data-p="${d.id}">${d.arb===u.id&&d.st==='InReviewLocal'?'Posoudit':'Detail'}</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty"><h3>Žádné spory</h3><p class="mut">V domě aktuálně neprobíhá žádný incident.</p></div>'}`;
+}
+function scrSpor(id){
+ const d=DS(id);if(!d) return scrSpory();const x=dI(d),glob=S.role==='adm',u=me();
+ if(!glob&&[d.own,d.bor].includes(u.id)) return '<div class="alert bad">Jste účastníkem tohoto sporu, a proto k němu nemáte přístup jako arbitr.</div>';
+ const can=(glob&&d.st==='EscalatedGlobal')||(!glob&&d.arb===u.id&&d.st==='InReviewLocal');
+ const tl=[[x.from,'Předmět předán, kauce '+kc(x.dep)+' převzata'],[x.to,'Sjednaný termín vrácení'],[d.created,'Nahlášen problém: '+d.reason+' · nárok '+kc(d.claim)]];
+ if(d.esc) tl.push([d.created,'Eskalace: '+d.esc]);if(d.res) tl.push([d.res.at||TODAY,'Rozhodnutí: '+d.res.by]);
+ const photos=(d.photos||[]).map(p=>typeof p==='string'?{cap:p}:p);
+ return `<button class="back" data-a="go" data-s="${glob?'eskalace':'spory'}">← ${glob?'Eskalované spory':'Spory a incidenty'}</button>
+ <div class="ph"><div><h1>${esc(x.t)}</h1><p class="mut">${S.bld[d.b].name} · spor ${d.id.toUpperCase()} · ${esc(d.reason)}</p></div>${bdg(SST,d.st)}</div>
+ ${d.esc&&d.st==='EscalatedGlobal'?`<div class="alert bad"><b>Důvod eskalace:</b> ${esc(d.esc)}</div>`:''}
+ <div class="two"><div>
+  <section class="card"><h2>Protokol o škodě</h2><dl class="kv"><dt>Vlastník (iniciátor)</dt><dd>${esc(U(d.own).name)} · byt ${esc(U(d.own).flat)}</dd><dt>Vypůjčitel</dt><dd>${esc(U(d.bor).name)} · byt ${esc(U(d.bor).flat)}</dd><dt>Termín výpůjčky</dt><dd>${rng(x.from,x.to)}</dd><dt>Zadržená kauce</dt><dd>${kc(x.dep)}</dd><dt>Požadovaná srážka</dt><dd>${kc(d.claim)}</dd></dl><p style="margin-top:12px">${esc(d.desc)}</p></section>
+  <section class="card"><h2>Fotodokumentace</h2>${photos.length?`<div class="ev">${photos.map(p=>`<figure>${p.src?`<span class="pic c6"><img src="${esc(p.src)}" alt=""></span>`:pic(x.i)}<figcaption>${esc(p.cap)}</figcaption></figure>`).join('')}</div>`:`<p class="mut">Bez fotografií – typ incidentu: ${esc(d.reason)}.</p>`}</section>
+  <section class="card"><h2>Stanovisko vypůjčitele</h2><blockquote>„${esc(d.stmt||'Vypůjčitel se zatím nevyjádřil.')}“</blockquote></section>
+  <section class="card"><h2>Časová osa výpůjčky</h2><ul class="tl">${tl.map(t=>`<li><b>${fy(t[0])}</b><br><span class="mut">${esc(t[1])}</span></li>`).join('')}</ul></section>
+  <section class="card"><h2>Chat výpůjčky</h2><p class="note" style="margin:0 0 10px">Komunikace k této výpůjčce je ke sporu připojena jako důkaz. Ostatní soukromé chaty obyvatel arbitr nevidí.</p><div class="msgs ro">${x.chat.map(m=>msg(m,x.l,0,true)).join('')}</div></section>
+ </div><div>${can?decision(d,x,glob):resultBox(d,x)}</div></div>`;
+}
+function decision(d,x,glob){
+ return `<section class="card" style="position:sticky;top:90px"><h2>${glob?'Finální arbitráž':'Rozhodnutí o kauci'}</h2><p class="mut">Zadržená kauce <b>${kc(x.dep)}</b> · vlastník požaduje ${kc(d.claim)}</p>
+ <label for="wh" style="font-weight:600;display:block;margin-top:12px">Přiznat vlastníkovi z kauce</label><input type="range" id="wh" min="0" max="${x.dep}" step="50" value="${d.claim}">
+ <div class="split"><span>Vlastníkovi<b id="who">${kc(d.claim)}</b></span><span style="text-align:right">Vypůjčiteli<b id="wbo">${kc(x.dep-d.claim)}</b></span></div>
+ <div class="actions"><button class="btn sm sec" data-a="whset" data-v="0">Zamítnout nárok</button><button class="btn sm sec" data-a="whset" data-v="${d.claim}">Přiznat požadovaných ${kc(d.claim)}</button></div>
+ <div class="fld" style="margin-top:14px"><label for="just">Odůvodnění rozhodnutí *</label><textarea id="just" rows="4" placeholder="Na základě fotodokumentace, časové osy a stanovisek…"></textarea></div>
+ <label class="check"><input type="checkbox" id="susp"> Pozastavit účet vypůjčitele (opakované nebo hrubé porušení pravidel)</label><div id="derr"></div>
+ <button class="btn" data-a="decide" data-d="${d.id}" style="width:100%;margin-top:6px">Vydat rozhodnutí a uzavřít spor</button>
+ <p class="note">${glob?'Rozhodnutí globálního administrátora je konečné a závazné. Fyzické vyrovnání provedou účastníci sami.':'Rozhodnutí je pro obě strany závazné; do 48 h se mohou odvolat k podpoře platformy. Lhůta pro rozhodnutí je 72 h od přiřazení, poté se spor eskaluje automaticky.'}</p></section>`;
+}
+function resultBox(d,x){
+ if(d.res) return `<section class="card"><h2>Výsledek</h2><div class="split"><span>Vlastníkovi<b>${kc(d.res.w)}</b></span><span style="text-align:right">Vypůjčiteli<b>${kc(x.dep-d.res.w)}</b></span></div><p>${esc(d.res.just)}</p><p class="note">Rozhodl(a): ${esc(d.res.by)}${d.res.final?' · konečné rozhodnutí':''}</p></section>`;
+ return `<section class="card"><h2>Mimo vaši pravomoc</h2><p class="mut">${d.st==='EscalatedGlobal'?'Spor řeší globální administrátor platformy.':d.st==='Open'?'Spor zatím čeká na vyjádření stran.':'Spor je přiřazen jinému správci ('+esc(U(d.arb).name)+').'}</p></section>`;
+}
+function scrKat(){
+ const u=me(),t=S.ktab,cnt=c=>S.items.filter(i=>i.b===u.b&&i.cat===c&&['Aktivní','Pozastaveno'].includes(i.st)).length;
+ let body;
+ if(t==='kat') body=`${S.katErr?`<div class="alert bad" role="alert">${S.katErr}</div>`:''}<div class="card"><table class="stack"><thead><tr><th>Kategorie</th><th class="n">Doporučená max. kauce</th><th class="n">Aktivní nabídky</th><th></th></tr></thead><tbody>${S.cats.map((c,k)=>`<tr><td><b>${esc(c.n)}</b></td><td class="n">${kc(c.dep)}</td><td class="n">${cnt(c.n)}</td><td class="n"><button class="btn sm bad" data-a="catdel" data-k="${k}">Smazat</button></td></tr>`).join('')}</tbody></table></div>
+  <section class="card" style="margin-top:16px"><h2>Přidat kategorii</h2><div class="inl"><div class="fld"><label for="kn">Název</label><input type="text" id="kn" placeholder="Např. Elektronika"></div><div class="fld"><label for="kd">Doporučená max. kauce (Kč)</label><input type="number" id="kd" value="2000" min="0" step="100"></div><button class="btn" data-a="catadd" style="align-self:flex-end">Uložit kategorii</button></div></section>`;
+ else if(t==='pra') body=`<section class="card" style="max-width:760px"><h2>Provozní řád sousedské výpůjčky</h2><div class="fld"><label for="rtext">Text pravidel</label><textarea id="rtext" rows="8">${esc(S.rules.text)}</textarea></div><div class="fg" style="margin-top:12px"><div class="fld"><label for="rmax">Max. délka výpůjčky</label><select id="rmax">${[3,5,7,10,14,21,30].map(n=>`<option value="${n}" ${S.rules.maxDays===n?'selected':''}>${dny(n)}</option>`).join('')}</select></div><div class="fld"><label for="rdep">Max. výše kauce (Kč)</label><input type="number" id="rdep" value="${S.rules.maxDep}" min="0" step="500"></div></div><p class="note">Změna limitů platí pro nově zakládané výpůjčky; běžící výpůjčky zůstávají beze změny.</p><div class="actions" style="margin-top:12px"><button class="btn" data-a="rulespub">Publikovat pravidla</button></div></section>`;
+ else body=`<p class="mut">Skrytí nevhodné nabídky ji odstraní z katalogu domu. Vlastník ji dál vidí v Mých nabídkách.</p><div class="card"><table class="stack"><thead><tr><th>Předmět</th><th>Vlastník</th><th>Stav</th><th></th></tr></thead><tbody>${S.items.filter(i=>i.b===u.b).map(i=>`<tr><td><b>${esc(i.t)}</b></td><td>${esc(U(i.owner).name)}</td><td>${i.hidden?'<span class="badge bad">Skryto správcem</span>':`<span class="badge">${istat(i)}</span>`}</td><td class="n"><button class="btn sm sec" data-a="hide" data-i="${i.id}">${i.hidden?'Znovu zobrazit':'Skrýt z katalogu'}</button></td></tr>`).join('')}</tbody></table></div>`;
+ return `<div class="ph"><div><h1>Kategorie a pravidla domu</h1><p class="mut">${S.bld[u.b].name}</p></div></div><div class="tabs"><button class="${t==='kat'?'on':''}" data-a="ktab" data-t="kat">Nastavení katalogu a kategorií</button><button class="${t==='pra'?'on':''}" data-a="ktab" data-t="pra">Pravidla komunity</button><button class="${t==='mod'?'on':''}" data-a="ktab" data-t="mod">Moderace nabídek</button></div>${body}`;
+}
+function scrSpravci(){
+ const u=me(),ad=S.admins[u.b],full=ad.length>=3,cands=S.cands.filter(c=>c.b===u.b&&c.st==='Pending'),res=Object.values(S.users).filter(x=>x.b===u.b&&x.status==='VERIFIED_RESIDENT'&&!ad.includes(x.id));
+ return `<div class="ph"><div><h1>Správci a obyvatelé</h1><p class="mut">${S.bld[u.b].name} · ${ad.length} ze 3 správců</p></div></div>
+ <div class="two"><div>
+  <section class="card"><h2>Obyvatelé domu</h2><table class="stack"><thead><tr><th>Soused</th><th>Byt</th><th class="n">Hodnocení</th><th class="n">Výpůjčky</th><th></th></tr></thead><tbody>${res.map(x=>`<tr><td><span class="who2">${av(x)}<b>${esc(x.name)}</b></span></td><td>${esc(x.flat)}</td><td class="n">${x.rating??'–'}</td><td class="n">${x.loans||0}</td><td class="n"><div class="actions" style="justify-content:flex-end">${S.nom[x.id]?'<span class="badge info">Výzva odeslána</span>':`<button class="btn sm sec" data-a="nominate" data-u="${x.id}" ${full?'disabled':''}>Jmenovat zástupcem</button>`}<button class="btn sm bad" data-a="deact" data-u="${x.id}">Deaktivovat</button></div></td></tr>`).join('')}</tbody></table><p class="note">Deaktivace je určena pro odstěhované obyvatele.</p></section>
+ </div><div>
+  <section class="card"><h2>Správci domu</h2><ul class="ol">${ad.map(a=>`<li><span class="who2">${av(U(a))}<span><b>${esc(U(a).name)}</b><br><span class="mut">byt ${esc(U(a).flat)}</span></span></span>${a===u.id?'<span class="badge info">Vy</span>':''}</li>`).join('')}</ul></section>
+  <section class="card"><h2>Kandidatury</h2>${cands.length?cands.map(c=>{const x=U(c.u);return `<div class="rev"><b>${esc(x.name)}</b> · byt ${esc(x.flat)}<br><span class="mut">★ ${x.rating} · ${x.loans} výpůjček · podáno ${fy(c.at)}</span><div class="actions" style="margin-top:8px"><button class="btn sm ok" data-a="candok" data-u="${c.u}" ${full?'disabled':''}>Schválit žádost</button><button class="btn sm bad" data-a="candno" data-u="${c.u}">Zamítnout</button></div></div>`}).join(''):'<p class="mut">Žádné čekající kandidatury.</p>'}</section>
+  <section class="card"><h2>Princip nejnižších oprávnění</h2><p class="mut">Lokální správce působí jen ve svém domě a nemá přístup k soukromým chatům obyvatel. Ke sporu vidí pouze komunikaci připojenou jako důkaz.</p></section>
+ </div></div>`;
+}
+
+/* ---------- globální admin ---------- */
+function scrPrehled(){
+ const ver=Object.values(S.users).filter(x=>x.status==='VERIFIED_RESIDENT'&&x.b);
+ const gc=S.cands.filter(c=>c.st==='Pending'&&!S.admins[c.b].length);
+ return `<div class="ph"><div><h1>Přehled platformy</h1><p class="mut">Technický chod, eskalace a dohled nad domy</p></div></div>
+ <div class="kpis"><div class="card kpi"><b>3</b><span class="mut">Domy na platformě</span></div><div class="card kpi"><b>${ver.length+S.bld.v12.res+S.bld.s7.res-4}</b><span class="mut">Ověření sousedé</span></div><div class="card kpi"><b>${S.loans.filter(l=>l.st==='Active').length}</b><span class="mut">Aktivní výpůjčky</span></div><div class="card kpi"><b style="color:var(--bad)">${cntEsc()}</b><span class="mut">Eskalované spory</span></div></div>
+ <div class="two"><div><section class="card"><h2>Domy</h2><table class="stack"><thead><tr><th>Dům</th><th>Lokální správci</th><th class="n">Otevřené spory</th></tr></thead><tbody>${Object.entries(S.bld).map(([k,b])=>`<tr><td><b>${b.name}</b></td><td>${S.admins[k].length?S.admins[k].map(a=>esc(U(a).name)).join(', '):'<span class="badge bad">Bez správce</span>'}</td><td class="n">${S.disputes.filter(d=>d.b===k&&!['Resolved','Dismissed'].includes(d.st)).length}</td></tr>`).join('')}</tbody></table></section></div>
+ <div><section class="card"><h2>Kandidatury ke globálnímu schválení</h2><p class="mut">Dům bez správce nebo nečinnost správce déle než 30 dní.</p>${gc.length?gc.map(c=>{const x=U(c.u);return `<div class="rev"><b>${esc(x.name)}</b> · ${S.bld[c.b].name}, byt ${esc(x.flat)}<br><span class="mut">★ ${x.rating} · ${x.loans} výpůjček · podáno ${fy(c.at)}</span><div class="actions" style="margin-top:8px"><button class="btn sm ok" data-a="candok" data-u="${c.u}">Schválit</button><button class="btn sm bad" data-a="candno" data-u="${c.u}">Zamítnout</button></div></div>`}).join(''):'<p class="mut">Nic ke schválení.</p>'}</section>
+ <section class="card"><h2>Soukromí</h2><p class="mut">Globální administrátor vidí auditní log rozhodnutí a podklady eskalovaných sporů. K ostatním soukromým konverzacím přístup nemá.</p></section></div></div>`;
+}
+function scrEsk(){
+ const open=S.disputes.filter(d=>d.st==='EscalatedGlobal'),done=S.disputes.filter(d=>d.res&&d.res.final&&d.res.by.includes('Platform'));
+ const row=d=>{const x=dI(d);return `<article class="loan card">${pic(x.i,'sm')}<div><div class="lt"><strong>${esc(x.t)}</strong>${bdg(SST,d.st)}</div><p class="mut">${S.bld[d.b].name} · ${esc(U(d.own).name)} → ${esc(U(d.bor).name)}</p><p class="meta"><span>Důvod <b>${esc(d.reason)}</b></span><span>Nárok <b>${kc(d.claim)}</b> z kauce ${kc(x.dep)}</span></p>${d.st==='EscalatedGlobal'?`<div class="alert bad">${esc(d.esc)}</div>`:''}</div><div class="la"><button class="btn sm ${d.st==='EscalatedGlobal'?'':'sec'}" data-a="go" data-s="spor" data-p="${d.id}">${d.st==='EscalatedGlobal'?'Otevřít případ':'Detail'}</button></div></article>`};
+ return `<div class="ph"><div><h1>Eskalované spory</h1><p class="mut">Odvolání, střet zájmů a nečinnost lokálních správců</p></div></div>${open.length?open.map(row).join(''):'<div class="empty"><h3>Centrální fronta je prázdná</h3><p class="mut">Žádný spor nečeká na finální arbitráž.</p></div>'}${done.length?'<h2 class="sh">Uzavřené globálně</h2>'+done.map(row).join(''):''}`;
+}
+function scrAudit(){return `<div class="ph"><div><h1>Audit log rozhodnutí</h1><p class="mut">Neměnný záznam rozhodnutí správců a systému</p></div></div><div class="card"><table class="stack"><thead><tr><th>Čas</th><th>Dům</th><th>Kdo</th><th>Akce</th></tr></thead><tbody>${S.audit.map(a=>`<tr><td style="white-space:nowrap">${esc(a.at)}</td><td>${a.b&&S.bld[a.b]?S.bld[a.b].street+' '+S.bld[a.b].no:'–'}</td><td>${esc(a.who)}</td><td>${esc(a.act)}</td></tr>`).join('')}</tbody></table></div>`}
+function scrCis(){return `<div class="ph"><div><h1>Číselníky a štítky</h1><p class="mut">Globální nastavení pro všechny domy</p></div></div><div class="two"><div><section class="card"><h2>Globální kategorie</h2><div class="chiplist">${S.gcats.map((c,k)=>`<span>${esc(c)}<button data-a="gcatrm" data-k="${k}" aria-label="Odebrat ${esc(c)}">×</button></span>`).join('')}</div><div class="inl"><input type="text" id="gcn" placeholder="Nová globální kategorie" aria-label="Nová globální kategorie"><button class="btn" data-a="gcatadd">Přidat</button></div></section></div><div><section class="card"><h2>Systémové štítky</h2><div class="chiplist">${S.tags.map((c,k)=>`<span>${esc(c)}<button data-a="tagrm" data-k="${k}" aria-label="Odebrat ${esc(c)}">×</button></span>`).join('')}</div><div class="inl"><input type="text" id="tgn" placeholder="Nový štítek" aria-label="Nový štítek"><button class="btn" data-a="tagadd">Přidat</button></div></section></div></div>`}
+function scrBlok(){return `<div class="ph"><div><h1>Blokace účtů</h1><p class="mut">Blokace na úrovni e-mailu nebo IP adresy napříč platformou</p></div></div><div class="card"><table class="stack"><thead><tr><th>Hodnota</th><th>Typ</th><th>Důvod</th><th>Od</th><th></th></tr></thead><tbody>${S.blocks.map((b,k)=>`<tr><td><b>${esc(b.v)}</b></td><td>${esc(b.t)}</td><td>${esc(b.why)}</td><td>${fy(b.at)}</td><td class="n"><button class="btn sm sec" data-a="unblock" data-k="${k}">Odblokovat</button></td></tr>`).join('')||'<tr><td colspan="5" class="mut">Žádné blokace.</td></tr>'}</tbody></table></div>
+ <section class="card" style="margin-top:16px"><h2>Nová blokace</h2><div class="inl"><select id="bt" aria-label="Typ"><option>E-mail</option><option>Rozsah IP</option></select><input type="text" id="bv" placeholder="adresa@domena.cz nebo 10.0.0.0/24" aria-label="Hodnota"><input type="text" id="bw" placeholder="Důvod" aria-label="Důvod"><button class="btn bad" data-a="blockadd">Zablokovat</button></div></section>`}
+
+const SCR={katalog:scrKatalog,detail:scrDetail,pujcky:scrPujcky,zadosti:scrZadosti,zpravy:scrZpravy,nabidky:scrNabidky,'novy-predmet':scrForm,upravit:scrForm,profil:scrProfil,onb:scrOnb,sousede:scrSousede,spory:scrSpory,spor:scrSpor,kategorie:scrKat,spravci:scrSpravci,prehled:scrPrehled,eskalace:scrEsk,audit:scrAudit,ciselniky:scrCis,blokace:scrBlok};
+
+/* ---------- modály ---------- */
+const MOD={
+ ext(m){const l=L(m.l),i=I(l.item),opts=[];let stop=false,first=false;
+  for(let k=1;k<=7;k++){const dd=add(l.to,k),st=dayState(i,dd),n=ndays(l.from,dd);let why='';
+   if(stop) why='za obsazeným termínem';else if(st!=='free'){why=st==='own'?'vlastní použití majitele':'obsazeno jiným zájemcem';stop=true;if(k===1) first=true}else if(n>i.max) why='překračuje limit '+dny(i.max);
+   opts.push({dd,why,n})}
+  const any=opts.some(o=>!o.why);
+  return `<div class="mhead"><h2 id="mt">Žádost o prodloužení</h2>${X}</div><p class="mut">${esc(i.t)} · současný termín vrácení <b>${fy(l.to)}</b></p>
+  ${first?'<div class="alert bad">Předmět nelze prodloužit, na navazující termín již čeká jiný zájemce. Vraťte jej prosím v původním termínu.</div>':''}
+  ${any?`<div class="fld"><label for="exto">Nové datum vrácení</label><select id="exto">${opts.map(o=>`<option value="${o.dd}" ${o.why?'disabled':''}>${cap(DNY[D(o.dd).getDay()])} ${fy(o.dd)}${o.why?' – '+o.why:' · celkem '+dny(o.n)+', '+kc(i.fee*o.n)}</option>`).join('')}</select></div><div class="fld"><label for="exwhy">Stručné odůvodnění *</label><textarea id="exwhy" rows="3" placeholder="Např. nestihl jsem dokončit práci na balkoně"></textarea></div><div id="merr"></div><p class="note">Kauce se nemění, celkový poplatek se přepočítá.</p><div class="actions" style="margin-top:12px"><button class="btn" data-a="extsend" data-l="${l.id}">Odeslat žádost</button><button class="btn sec" data-a="mclose">Zrušit</button></div>`:'<div class="actions"><button class="btn sec" data-a="mclose">Rozumím</button></div>'}`},
+ hand(m){const l=L(m.l),i=I(l.item);return `<div class="mhead"><h2 id="mt">Potvrdit předání</h2>${X}</div><p class="mut">${esc(i.t)} → ${esc(U(l.bor).name)}, byt ${esc(U(l.bor).flat)}</p>
+  <label class="check"><input type="checkbox" id="hc1"> Předmět jsme společně zkontrolovali – je funkční a kompletní</label>${l.dep?`<label class="check"><input type="checkbox" id="hc2"> Převzal(a) jsem vratnou kauci ${kc(l.dep)}</label>`:''}
+  <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:600;min-height:36px">Zdokumentovat drobnou vadu (nepovinné)</summary><div class="fld"><label for="hph">Fotografie vady</label><input type="file" id="hph" accept="image/*"></div><div class="fld"><label for="hds">Popis</label><input type="text" id="hds" placeholder="Např. škrábanec na krytu"></div></details>
+  <div id="merr"></div><div class="actions"><button class="btn" data-a="handok" data-l="${l.id}">Potvrdit předání</button><button class="btn bad" data-a="handstorno" data-l="${l.id}">Stornovat – k předání nedošlo</button></div>`},
+ ret(m){const l=L(m.l),i=I(l.item);return `<div class="mhead"><h2 id="mt">Potvrdit vrácení</h2>${X}</div><p class="mut">${esc(i.t)} od ${esc(U(l.bor).name)}</p>
+  <label class="check"><input type="checkbox" id="rc1"> Předmět je v bezvadném stavu odpovídajícím běžnému opotřebení</label>${l.dep?`<label class="check"><input type="checkbox" id="rc2"> Vrátil(a) jsem kauci ${kc(l.dep)} v plné výši</label>`:''}
+  <div id="merr"></div><div class="actions" style="margin-top:8px"><button class="btn" data-a="retok" data-l="${l.id}">Potvrdit vrácení</button><button class="btn bad" data-a="m-prob" data-l="${l.id}">Zjistil(a) jsem vadu</button></div>`},
+ prob(m){const l=L(m.l),i=I(l.item);return `<div class="mhead"><h2 id="mt">Nahlásit problém</h2>${X}</div><p class="mut">${esc(i.t)} · vypůjčitel ${esc(U(l.bor).name)} · kauce ${kc(l.dep)}</p>
+  <div class="fld"><label for="pt2">Typ problému</label><select id="pt2"><option>Poškození předmětu</option><option>Chybějící součást balení</option><option>Nevrácení v termínu</option></select></div>
+  <div class="fld"><label for="pd2">Popis vzniklé škody *</label><textarea id="pd2" rows="3" placeholder="Co přesně je poškozené nebo chybí"></textarea></div>
+  <div class="fld"><label for="pf2">Průkazné fotografie *</label><input type="file" id="pf2" accept="image/*" multiple><p class="h">U nevrácení v termínu nejsou fotografie povinné.</p></div>
+  <div class="fld"><label for="pc2">Navrhovaná srážka z kauce (Kč) *</label><input type="number" id="pc2" min="0" max="${l.dep}" step="50" value="${Math.round(l.dep/2/50)*50}"></div>
+  <div id="merr"></div><div class="actions"><button class="btn bad" data-a="probsend" data-l="${l.id}">Odeslat hlášení</button><button class="btn sec" data-a="mclose">Zrušit</button></div>`},
+ rate(m){const l=L(m.l),i=I(l.item),o=U(m.side==='bor'?i.owner:l.bor);
+  if(m.done==='wait') return `<div class="mhead"><h2 id="mt">Děkujeme za hodnocení</h2>${X}</div><div class="alert info">Text i známka se zobrazí sousedovi až poté, co sám udělí hodnocení vám (nebo po uplynutí 14 dnů).</div><button class="btn" data-a="mclose">Zavřít</button>`;
+  if(m.done==='both') return `<div class="mhead"><h2 id="mt">Hodnocení zveřejněno</h2>${X}</div><div class="alert ok">Obě strany už hodnotily – recenze se právě současně zveřejnily v profilech a reputace byla přepočítána.</div><button class="btn" data-a="mclose">Zavřít</button>`;
+  return `<div class="mhead"><h2 id="mt">Ohodnotit výpůjčku</h2>${X}</div><p class="mut">${esc(o.name)} · ${esc(i.t)}</p><div class="stars" role="radiogroup" aria-label="Počet hvězdiček">${[1,2,3,4,5].map(n=>`<button class="${S.stars>=n?'on':''}" data-a="star" data-n="${n}" aria-label="${n} z 5">${STAR}</button>`).join('')}</div>
+  <div class="fld"><label for="rt">Komentář <span class="mut">(nepovinné)</span></label><textarea id="rt" rows="3" placeholder="Průběh předání, komunikace, stav věci">${esc(S.rtext)}</textarea></div><div id="merr"></div><p class="note">Hodnocení je zaslepené – protistrana ho uvidí, až ohodnotí i ona.</p><div class="actions" style="margin-top:10px"><button class="btn" data-a="ratesend" data-l="${l.id}">Odeslat hodnocení</button><button class="btn sec" data-a="mclose">Později</button></div>`},
+ arb(m){const d=DS(m.d),def=d.def===me().id;return `<div class="mhead"><h2 id="mt">Předat správci k arbitráži</h2>${X}</div><p class="mut">Spor posoudí nezávislý správce domu. Pokud je správce účastníkem sporu a dům nemá jiného, případ převezme globální administrátor.</p>${def?'<div class="fld"><label for="ast">Vaše stanovisko *</label><textarea id="ast" rows="3" placeholder="Proč s navrženou srážkou nesouhlasíte"></textarea></div>':''}<div id="merr"></div><div class="actions"><button class="btn" data-a="arbsend" data-d="${d.id}">Předat k arbitráži</button><button class="btn sec" data-a="mclose">Zrušit</button></div>`},
+ appeal(m){return `<div class="mhead"><h2 id="mt">Podat odvolání</h2>${X}</div><p class="mut">Odvolání posoudí globální administrátor platformy. Lhůta je 48 h od rozhodnutí lokálního správce.</p><div class="fld"><label for="apr">Důvod nesouhlasu *</label><textarea id="apr" rows="4"></textarea></div><div class="fld"><label for="apf">Doplňující fotodokumentace</label><input type="file" id="apf" accept="image/*"></div><div id="merr"></div><div class="actions"><button class="btn" data-a="appealsend" data-d="${m.d}">Odeslat odvolání</button><button class="btn sec" data-a="mclose">Zrušit</button></div>`},
+ urej(m){const x=U(m.u);return `<div class="mhead"><h2 id="mt">Zamítnout žádost</h2>${X}</div><p class="mut">${esc(x.name)} · deklarovaný byt ${esc(x.flat)}</p><div class="fld"><label for="urr">Důvod zamítnutí *</label><textarea id="urr" rows="3" placeholder="Např. uvedený byt neodpovídá domovnímu seznamu"></textarea></div><div id="merr"></div><div class="actions"><button class="btn bad" data-a="urejsend" data-u="${x.id}">Zamítnout a odeslat</button><button class="btn sec" data-a="mclose">Zrušit</button></div>`}
+};
+function renderModal(){const m=S.modal,el=$('#modal');if(!m){el.innerHTML='';return}const had=el.querySelector('.mbox');el.innerHTML=`<div class="modal"><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt">${MOD[m.t](m)}</div></div>`;if(!had){const fc=el.querySelector('.mbox input,.mbox textarea,.mbox select,.mbox .btn');if(fc) fc.focus()}}
+const merr=t=>{const e=$('#merr');if(e) e.innerHTML=`<div class="alert bad" role="alert">${t}</div>`};
+const openM=(t,o={})=>{S.modal={t,...o};renderModal()};
+const closeM=()=>{S.modal=null;render()};
+
+/* ---------- akce ---------- */
+const ACT={
+ role(d){S.role=d.r;S.modal=null;S.pform=false;S.calMsg=null;render();window.scrollTo(0,0)},
+ uc(d){S.role=d.r;if(d.t) S.ptab[d.r]=d.t;if(d.th) S.thr[d.r]=d.th;$('#uc').open=false;go(d.s,d.p||undefined)},
+ reset(){S=init();render();toast('Data prototypu byla obnovena.')},
+ go(d){go(d.s,d.p)},
+ cat(d){S.f.cat=d.c;render()},
+ clearf(){S.f={...S.f,q:'',cat:'Vše',avail:false};render()},
+ mode(d){S.f.mode=d.m;render()},
+ day(d){dayClick(d.d,d.mode,d.i)},
+ mon(d){let m=S.cal.m+ +d.d,y=S.cal.y;if(m>11){m=0;y++}if(m<0){m=11;y--}if(y*12+m<2026*12+10||y*12+m>2027*12+3) return;S.cal={y,m};render()},
+ submitreq(){const s=S.sel,i=I(s.item),u=me(),n=ndays(s.from,s.to),id='r'+(++S.seq);
+  S.loans.push({id,item:i.id,bor:u.id,st:'Pending',from:s.from,to:s.to,dep:i.dep,depSt:i.dep?'Awaiting':'NotRequired',fee:i.fee*n,note:S.note.trim(),created:TODAY,rev:{}});
+  S.threads[id]=[{t:'sys',x:`Žádost o výpůjčku odeslána · ${rng(s.from,s.to)}`,at:stamp()}];if(S.note.trim()) S.threads[id].push({by:u.id,x:S.note.trim(),at:stamp()});
+  S.lock=null;S.sel=null;S.note='';S.thr[S.role]=id;toast('Žádost odeslána – stav „Čeká na schválení“. Vlastník obdržel notifikaci.','ok');go('zpravy')},
+ cancelsel(){S.lock=null;S.sel=null;S.calMsg={k:'info',t:'Výběr zrušen, dočasný zámek byl okamžitě uvolněn.'};render()},
+ expire(){if(S.lock) S.lock.exp=Date.now()-1},
+ ptab(d){S.ptab[S.role]=d.t;render()},
+ chat(d){S.thr[S.role]=d.l;go('zpravy')},
+ thr(d){S.thr[S.role]=d.l;S.pform=false;render()},
+ cancelreq(d){const l=L(d.l);l.st='Cancelled';l.depSt='Voided';sys(l.id,'Výpůjčka stornována vypůjčitelem · termín uvolněn');toast('Výpůjčka stornována, termín byl uvolněn.');render()},
+ approve(d){const l=L(d.l);if(conflicts(l).some(x=>x.hard)) return toast('Termín koliduje – nejprve domluvte úpravu v chatu.','bad');l.st='Approved';sys(l.id,'Žádost schválena vlastníkem · domluvte si předání');S.done.unshift({o:me().id,t:I(l.item).t,b:U(l.bor).name,r:'Schváleno',at:hm()});toast(`Schváleno. ${U(l.bor).name} dostal(a) notifikaci a v chatu se otevřela domluva předání.`,'ok');render()},
+ reject(d){const l=L(d.l);l.st='Rejected';l.depSt='Voided';sys(l.id,'Žádost zamítnuta vlastníkem · termín byl uvolněn');S.done.unshift({o:me().id,t:I(l.item).t,b:U(l.bor).name,r:'Zamítnuto',at:hm()});toast('Žádost zamítnuta, termín je opět volný.');render()},
+ extok(d){const l=L(d.l),i=I(l.item);l.to=l.ext.to;l.fee=i.fee*ndays(l.from,l.to);l.ext.st='Approved';sys(l.id,`Prodloužení schváleno · nový termín vrácení ${fy(l.to)} · poplatek ${kc(l.fee)}`);toast('Prodloužení schváleno, kalendář a poplatek aktualizovány.','ok');render()},
+ extno(d){const l=L(d.l);l.ext.st='Rejected';sys(l.id,'Prodloužení zamítnuto · platí původní termín vrácení');toast('Prodloužení zamítnuto.');render()},
+ 'm-ext'(d){openM('ext',{l:d.l})},
+ extsend(d){const l=L(d.l),to=$('#exto').value,why=$('#exwhy').value.trim();if(!why) return merr('Uveďte prosím stručné odůvodnění.');l.ext={to,why,st:'Pending'};sys(l.id,`Žádost o prodloužení do ${fy(to)}: ${why}`);S.modal=null;toast('Žádost o prodloužení odeslána vlastníkovi.','ok');render()},
+ 'm-hand'(d){openM('hand',{l:d.l})},
+ async handok(d){const l=L(d.l);if(!$('#hc1').checked||(l.dep&&!$('#hc2').checked)) return merr('Potvrďte kontrolu stavu'+(l.dep?' i převzetí kauce.':'.'));
+  const file=$('#hph').files[0],ds=$('#hds').value.trim();if(file){const src=await readImg(file);S.threads[l.id].push({t:'photo',by:me().id,src,cap:'Výchozí stav: '+(ds||'drobná vada'),at:stamp()})}
+  l.st='Active';l.depSt=l.dep?'Held':'NotRequired';sys(l.id,'Předání proběhlo'+(l.dep?' · kauce převzata ('+kc(l.dep)+')':''));S.modal=null;toast('Výpůjčka zahájena – stav „Vypůjčeno“.','ok');render()},
+ handstorno(d){const l=L(d.l);l.st='Cancelled';l.depSt='Voided';sys(l.id,'Výpůjčka stornována při předání · kauce se nepředává');S.modal=null;toast('Výpůjčka stornována bez finančních nároků.');render()},
+ 'm-ret'(d){openM('ret',{l:d.l})},
+ retok(d){const l=L(d.l);if(!$('#rc1').checked||(l.dep&&!$('#rc2').checked)) return merr('Potvrďte bezvadný stav'+(l.dep?' i vrácení kauce.':'.'));
+  l.st='Returned';l.depSt=l.dep?'Returned':'NotRequired';l.ret=TODAY;U(l.bor).loans=(U(l.bor).loans||0)+1;sys(l.id,'Předmět vrácen · kauce vrácena v plné výši');S.stars=0;S.rtext='';toast('Výpůjčka ukončena – stav „Vráceno“.','ok');openM('rate',{l:l.id,side:'own'});render()},
+ 'm-prob'(d){openM('prob',{l:d.l})},
+ async probsend(d){const l=L(d.l),type=$('#pt2').value,desc=$('#pd2').value.trim(),files=[...$('#pf2').files],c=+$('#pc2').value;
+  if(!desc||(type!=='Nevrácení v termínu'&&!files.length)||$('#pc2').value==='') return merr('Vyplňte prosím popis, navrhovanou srážku a přiložte fotografie.');
+  if(c<0||c>l.dep) return merr(`Srážka musí být mezi 0 a ${kc(l.dep)}.`);
+  const photos=[];for(const fl of files) photos.push({src:await readImg(fl),cap:fl.name});
+  const id='d'+(++S.seq),i=I(l.item);S.disputes.push({id,loan:l.id,b:i.b,own:i.owner,bor:l.bor,init:me().id,def:l.bor,arb:null,reason:type,desc,claim:c,st:'Open',created:TODAY,photos});
+  l.st='Dispute';l.depSt='Disputed';sys(l.id,`Nahlášen problém: ${type} · návrh srážky ${kc(c)}`);log(`Založen spor ${id.toUpperCase()} (${i.t}): ${type}`,i.b);S.modal=null;toast('Hlášení odesláno, vypůjčitel byl vyzván k vyjádření. Stav „Spor“.','ok');render()},
+ 'm-rate'(d){S.stars=0;S.rtext='';const l=L(d.l);openM('rate',{l:d.l,side:l.bor===me().id?'bor':'own'})},
+ star(d){S.stars=+d.n;renderModal()},
+ ratesend(d){const m=S.modal,l=L(d.l),k=m.side,o=k==='bor'?'own':'bor';if(!S.stars) return merr('Zvolte prosím počet hvězdiček.');
+  l.rev[k]={s:S.stars,x:S.rtext.trim()};
+  if(l.rev[o]){const i=I(l.item),tb=U(l.bor),to=U(i.owner);tb.rating=r1(((tb.rating||l.rev.own.s)*Math.max(tb.loans-1,1)+l.rev.own.s)/Math.max(tb.loans,2));to.rating=r1(((to.rating||l.rev.bor.s)*(to.loans||1)+l.rev.bor.s)/((to.loans||1)+1));S.modal={...m,done:'both'}}else S.modal={...m,done:'wait'};
+  render()},
+ mclose(){closeM()},
+ agree(d){const ds=DS(d.d),l=L(ds.loan);ds.st='Resolved';ds.res={w:ds.claim,just:'Dohoda stran – vypůjčitel souhlasil s navrženou kompenzací.',by:'Dohoda stran',at:TODAY,final:true};l.st='Resolved';l.depSt='Settled';l.withheld=ds.claim;sys(l.id,`Dohoda stran · vlastníkovi ${kc(ds.claim)}, vypůjčiteli ${kc(l.dep-ds.claim)} (vyrovnání mimo systém)`);log(`Spor ${ds.id.toUpperCase()} uzavřen dohodou stran`,ds.b);toast('Dohoda zaznamenána, kauce vypořádána.','ok');render()},
+ 'm-arb'(d){openM('arb',{d:d.d})},
+ arbsend(d){const ds=DS(d.d),st=$('#ast');if(st&&!st.value.trim()) return merr('Uveďte prosím své stanovisko.');if(st) ds.stmt=st.value.trim();const r=routeDispute(ds);sys(ds.loan,r==='local'?`Spor předán správci domu (${U(ds.arb).name}) k arbitráži`:'Spor eskalován na globálního administrátora · '+ds.esc);S.modal=null;toast(r==='local'?`Spor předán správci ${U(ds.arb).name}.`:'Střet zájmů: spor převzal globální administrátor.',r==='local'?'ok':'bad');render()},
+ 'm-appeal'(d){openM('appeal',{d:d.d})},
+ async appealsend(d){const ds=DS(d.d),why=$('#apr').value.trim();if(!why) return merr('Uveďte prosím důvod odvolání.');const fl=$('#apf').files[0];if(fl){ds.photos=ds.photos||[];ds.photos.push({src:await readImg(fl),cap:'Doplněno v odvolání'})}
+  const l=L(ds.loan);ds.prev=ds.res;ds.res=null;ds.appealed=true;ds.st='EscalatedGlobal';ds.arb='klara';ds.esc=`Odvolání účastníka (${me().name}) proti rozhodnutí lokálního správce: ${why}`;l.st='Dispute';l.depSt='Disputed';sys(l.id,'Podáno odvolání · spor ve stavu ESCALATED_TO_GLOBAL');log(`Podáno odvolání ke sporu ${ds.id.toUpperCase()}`,ds.b);S.modal=null;toast('Odvolání odesláno globálnímu administrátorovi.','ok');render()},
+ send(){const el=$('#msg');if(!el||!el.value.trim()) return;S.threads[S.thr[S.role]].push({by:me().id,x:el.value.trim(),at:stamp()});render();const n=$('#msg');if(n) n.focus()},
+ pform(){S.pform=true;render()},
+ pformx(){S.pform=false;render()},
+ propsend(d){const day=$('#pd').value,time=$('#pt').value,place=$('#pp').value.trim(),e=$('#perr');
+  if(!day||!time||!place){e.innerHTML='<div class="alert bad">Vyplňte den, čas i místo.</div>';return}
+  if(time>='22:00'||time<'07:00'){e.innerHTML='<div class="alert bad">Podle pravidel domu předávání neprobíhá v době nočního klidu (22:00–7:00).</div>';return}
+  const th=S.threads[d.l];th.forEach(m=>{if(m.t==='prop'&&m.st==='Navrženo') m.st='Nahrazeno'});th.push({t:'prop',by:me().id,day,time,place,st:'Navrženo',at:stamp()});S.pform=false;toast('Návrh předání odeslán.','ok');render()},
+ propok(d){const m=S.threads[d.l][+d.k];m.st='Potvrzeno';sys(d.l,`Termín předání potvrzen · ${f(m.day)} v ${m.time}, ${m.place}`);toast('Termín předání potvrzen oběma stranami.','ok');render()},
+ fsave(d){const fd=S.fd,mode=d.m,miss=[];
+  if(!fd.t.trim()) miss.push('t');
+  if(mode!=='draft'){if(!fd.cat) miss.push('cat');if(!fd.desc.trim()) miss.push('desc');if(!fd.img&&!fd.ic) miss.push('img');if(!fd.loc.trim()) miss.push('loc');if(fd.dep==='') miss.push('dep');if(!fd.free&&fd.fee==='') miss.push('fee');if(!fd.max) miss.push('max')}
+  if(miss.length){S.ferr={f:miss,m:mode==='draft'?'Koncept musí mít alespoň název.':'Vyplňte prosím všechna povinná pole před publikací.'};return render()}
+  if(mode!=='draft'&&+fd.dep>S.rules.maxDep){S.ferr={f:['dep'],m:`Kauce překračuje limit domu ${kc(S.rules.maxDep)}.`};return render()}
+  if(mode!=='draft'&&(+fd.max<1||+fd.max>S.rules.maxDays)){S.ferr={f:['max'],m:`Délka výpůjčky musí být 1 až ${dny(S.rules.maxDays)} podle pravidel domu.`};return render()}
+  const vals={t:fd.t.trim(),cat:fd.cat||'Ostatní',desc:fd.desc.trim(),ic:fd.ic||'box',img:fd.img,fee:fd.free?0:+fd.fee||0,dep:+fd.dep||0,max:+fd.max||7,loc:fd.loc.trim()};
+  if(mode==='save'){Object.assign(I(view().p),vals);toast('Změny uloženy a promítnuty do katalogu.','ok');return go('nabidky')}
+  const u=me(),id='i'+(++S.seq);S.items.push({id,...vals,owner:u.id,b:u.b,st:mode==='pub'?'Aktivní':'Koncept',created:TODAY,own:[]});
+  if(mode==='pub'){toast('Nabídka publikována se stavem „Dostupné“.','ok');go('detail',id)}else{toast('Koncept uložen – sousedé ho zatím nevidí.');go('nabidky')}},
+ pause(d){const i=I(d.i);i.st=i.st==='Pozastaveno'?'Aktivní':'Pozastaveno';toast(i.st==='Pozastaveno'?'Nabídka pozastavena – nezobrazuje se v katalogu. Rozpracované výpůjčky zůstávají.':'Nabídka je opět aktivní.');render()},
+ publish(d){const i=I(d.i);if(!i.desc||!i.loc){toast('Koncept není kompletní – doplňte údaje v úpravě.','bad');return go('upravit',i.id)}i.st='Aktivní';toast('Nabídka publikována.','ok');render()},
+ ownblock(d){const i=I(d.i),s=S.osel;const clash=S.loans.find(l=>l.item===i.id&&['Approved','Active'].includes(l.st)&&s.from<=l.to&&s.to>=l.from);if(clash) return toast('Na vybraný termín existuje schválená výpůjčka.','bad');i.own.push([s.from,s.to]);S.osel=null;toast('Termín označen štítkem „Vlastní použití“.','ok');render()},
+ ownrm(d){I(d.i).own.splice(+d.k,1);render()},
+ cand(){const u=me();S.cands.push({u:u.id,b:u.b,st:'Pending',at:TODAY});log(`${u.name} podal(a) kandidaturu na lokálního správce`);toast('Kandidatura odeslána stávajícímu správci.','ok');render()},
+ nomok(){const u=me();S.admins[u.b].push(u.id);delete S.nom[u.id];log(`${u.name} přijal(a) roli lokálního správce (jmenování)`);toast('Role lokálního správce aktivována.','ok');render()},
+ nomno(){delete S.nom[me().id];render()},
+ uok(d){const x=U(d.u);x.status='VERIFIED_RESIDENT';x.rating=x.rating??null;x.loans=x.loans||0;log(`Schválen nový soused ${x.name} (byt ${x.flat})`);toast(`${x.name} je ověřen(a) – stav VERIFIED_RESIDENT, uvítací notifikace odeslána.`,'ok');render()},
+ 'm-urej'(d){openM('urej',{u:d.u})},
+ urejsend(d){const x=U(d.u),r=$('#urr').value.trim();if(!r) return merr('Důvod zamítnutí je povinný.');x.status='REJECTED';x.rej=r;log(`Zamítnuta žádost ${x.name}: ${r}`);S.modal=null;toast('Žádost zamítnuta a archivována.');render()},
+ newcode(){const b=S.bld[me().b];b.code=b.street.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase()+'-'+(1000+Math.floor(Math.random()*9000));log('Vygenerován nový domovní kód');render()},
+ whset(d){const el=$('#wh');el.value=d.v;el.dispatchEvent(new Event('input',{bubbles:true}))},
+ decide(d){const ds=DS(d.d),x=dI(ds),w=+$('#wh').value,just=$('#just').value.trim(),glob=S.role==='adm';
+  if(!just){$('#derr').innerHTML='<div class="alert bad">Zapište prosím odůvodnění rozhodnutí.</div>';return}
+  ds.res={w,just,by:glob?'Klára Benešová, Platform Ops':me().name+', lokální správce',at:TODAY,local:!glob,final:glob};ds.st=w===0?'Dismissed':'Resolved';ds.resolvedAt=TODAY;
+  if(x.l){x.l.st='Resolved';x.l.depSt=w===0?'Returned':'Settled';x.l.withheld=w;sys(x.l.id,`Rozhodnutí ${glob?'globálního administrátora':'správce domu'}: vlastníkovi ${kc(w)}, vypůjčiteli ${kc(x.dep-w)} · fyzické vyrovnání provedou sousedé`)}
+  if($('#susp').checked){U(ds.bor).suspended=true;log(`Pozastaven účet ${U(ds.bor).name}`,ds.b)}
+  log(`Rozhodnutí sporu ${ds.id.toUpperCase()}: vlastníkovi ${kc(w)}, vypůjčiteli ${kc(x.dep-w)}`,ds.b);toast('Rozhodnutí vydáno, obě strany obdržely oficiální notifikaci.','ok');render()},
+ ktab(d){S.ktab=d.t;S.katErr=null;render()},
+ catdel(d){const c=S.cats[+d.k],n=S.items.filter(i=>i.b===me().b&&i.cat===c.n&&['Aktivní','Pozastaveno'].includes(i.st)).length;if(n){S.katErr='Kategorii nelze smazat, dokud obsahuje aktivní nabídky. Nejprve předměty přesuňte do jiné kategorie.';return render()}S.cats.splice(+d.k,1);S.katErr=null;log(`Smazána kategorie ${c.n}`);toast('Kategorie odstraněna.');render()},
+ catadd(){const n=$('#kn').value.trim(),dep=+$('#kd').value||0;if(!n){S.katErr='Zadejte název kategorie.';return render()}if(S.cats.some(c=>c.n.toLowerCase()===n.toLowerCase())){S.katErr='Kategorie s tímto názvem už existuje.';return render()}S.cats.push({n,dep});S.katErr=null;log(`Přidána kategorie ${n}`);toast('Kategorie uložena a je ihned dostupná v katalogu.','ok');render()},
+ rulespub(){S.rules={text:$('#rtext').value,maxDays:+$('#rmax').value,maxDep:+$('#rdep').value||0};log('Publikována nová pravidla komunity');toast('Pravidla publikována pro všechny obyvatele domu.','ok');render()},
+ hide(d){const i=I(d.i);i.hidden=!i.hidden;log(`${i.hidden?'Skryta':'Znovu zobrazena'} nabídka ${i.t}`);render()},
+ candok(d){const c=S.cands.find(x=>x.u===d.u&&x.st==='Pending');c.st='Approved';S.admins[c.b].push(c.u);log(`Schválena kandidatura: ${U(c.u).name} je lokálním správcem`,c.b);toast(`${U(c.u).name} získal(a) roli lokálního správce.`,'ok');render()},
+ candno(d){const c=S.cands.find(x=>x.u===d.u&&x.st==='Pending');c.st='Rejected';log(`Zamítnuta kandidatura ${U(c.u).name}`,c.b);render()},
+ nominate(d){S.nom[d.u]=me().id;log(`${me().name} jmenoval(a) zástupcem: ${U(d.u).name}`);toast('Soused obdržel výzvu k přijetí role.','ok');render()},
+ deact(d){const x=U(d.u);x.status='DEACTIVATED';log(`Deaktivován účet ${x.name} (odstěhování)`);toast(`${x.name} deaktivován(a).`);render()},
+ gcatadd(){const v=$('#gcn').value.trim();if(v&&!S.gcats.includes(v)){S.gcats.push(v);log('Přidána globální kategorie '+v)}render()},
+ gcatrm(d){S.gcats.splice(+d.k,1);render()},
+ tagadd(){const v=$('#tgn').value.trim();if(v&&!S.tags.includes(v)) S.tags.push(v);render()},
+ tagrm(d){S.tags.splice(+d.k,1);render()},
+ blockadd(){const v=$('#bv').value.trim(),w=$('#bw').value.trim();if(!v) return toast('Zadejte e-mail nebo rozsah IP.','bad');S.blocks.unshift({v,t:$('#bt').value,why:w||'Bez uvedení důvodu',at:TODAY});log('Zablokováno: '+v);toast('Blokace aktivní na celé platformě.','ok');render()},
+ unblock(d){S.blocks.splice(+d.k,1);render()},
+ onb(d){S.onb=d.st;S.rerr=null;render()},
+ reg1(){const v=id=>$('#'+id).value.trim(),miss=[];S.reg={...S.reg,rj:v('rj'),rp:v('rp'),re:v('re'),rs:$('#rs').checked};
+  ['rj','rp'].forEach(k=>{if(!S.reg[k]) miss.push(k)});if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.reg.re)) miss.push('re');if($('#rh').value.length<8) miss.push('rh');if(!S.reg.rs) miss.push('rs');
+  if(miss.length){S.rerr={f:miss,m:'Zkontrolujte zvýrazněná pole: platný e-mail, heslo alespoň 8 znaků a souhlas s pravidly.'};return render()}S.rerr=null;S.onb='reg2';render()},
+ regcode(){regDone(true)},regpend(){regDone(false)},
+ regagain(){const u=me();u.status='NEW';u.rej=null;S.onb='reg2';render()}
+};
+function regDone(withCode){
+ const u=me(),b=$('#rb').value,fl=$('#rf').value,code=$('#rk').value.trim();S.reg={...S.reg,rb:b,rf:fl,rk:code};
+ if(!fl){S.rerr={f:['rf'],m:'Vyberte prosím číslo bytu.'};return render()}
+ const occ=Object.values(S.users).some(o=>o.id!==u.id&&o.b===b&&o.flat===fl&&o.status==='VERIFIED_RESIDENT');
+ if(withCode&&(code.toUpperCase()!==S.bld[b].code||occ)){S.rerr={f:['rk','rf'],m:'Zadaný kód domu je neplatný nebo je pro tento byt vyžadováno potvrzení od stávajícího člena domácnosti.'};return render()}
+ S.rerr=null;Object.assign(u,{name:(S.reg.rj+' '+S.reg.rp).trim()||u.name,email:S.reg.re,b,flat:fl,rating:null,loans:0,onTime:null});
+ if(withCode){u.status='VERIFIED_RESIDENT';log(`Nový soused ${u.name} (byt ${fl}) ověřen domovním kódem`,b);toast('Vítejte v komunitě! Potvrzovací e-mail byl odeslán.','ok');go('katalog')}
+ else{u.status='PENDING_APPROVAL';u.req=TODAY;log(`Žádost o vstup: ${u.name}, byt ${fl}`,b);toast('Žádost odeslána lokálnímu správci.','ok');go('onb')}
+}
+
+document.addEventListener('click',e=>{
+ if(e.target.classList&&e.target.classList.contains('modal')){S.modal=null;render();return}
+ const t=e.target.closest('[data-a]');if(!t||t.disabled) return;const h=ACT[t.dataset.a];if(h){e.preventDefault();h(t.dataset,t)}
+});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='q'){S.f.q=t.value;renderResults()}
+ else if(t.id==='note') S.note=t.value;
+ else if(t.id==='rt') S.rtext=t.value;
+ else if(t.id==='wh'){const v=+t.value,mx=+t.max;$('#who').textContent=kc(v);$('#wbo').textContent=kc(mx-v)}
+ if(S.fd&&t.closest&&t.closest('#pform')&&t.id in S.fd&&t.type!=='file') S.fd[t.id]=t.type==='checkbox'?t.checked:t.value;
+});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='sort'){S.f.sort=t.value;renderResults()}
+ if(t.id==='avail'){S.f.avail=t.checked;renderResults()}
+ if(S.fd&&t.closest('#pform')){if(t.id==='free'){S.fd.free=t.checked;$('#fee').disabled=t.checked}if(t.id==='ic'){S.fd.ic=t.value;S.fd.img='';render()}if(t.id==='cat'){S.fd.cat=t.value;render()}if(t.id==='img'&&t.files[0]) readImg(t.files[0]).then(src=>{S.fd.img=src;render()})}
+ if(t.id==='photo'&&t.files[0]) readImg(t.files[0]).then(src=>{S.threads[S.thr[S.role]].push({t:'photo',by:me().id,src,cap:'Fotografie',at:stamp()});render()});
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='msg'){e.preventDefault();ACT.send()}if(e.key==='Escape'&&S.modal){S.modal=null;render()}});
+document.addEventListener('toggle',e=>{if(e.target.id==='uc'&&e.target.open){}},true);
+document.addEventListener('click',e=>{const uc=$('#uc');if(uc&&uc.open&&!uc.contains(e.target)) uc.open=false});
+
+$('#ucl').innerHTML='<p>Přeskočit na scénář z dokumentace</p>'+UCS.map(u=>`<button data-a="uc" data-r="${u[2]}" data-s="${u[3]}" ${u[4]?`data-p="${u[4]}"`:''} ${u[5]?`data-t="${u[5]}"`:''} ${u[6]?`data-th="${u[6]}"`:''}><b>${u[0]}</b><span>${u[1]}</span><em>${ROLES.find(r=>r.id===u[2]).label}</em></button>`).join('');
+render();
+}
+</script>
+</body>
+</html>

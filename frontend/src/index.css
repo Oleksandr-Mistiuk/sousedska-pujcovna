@@ -1,0 +1,100 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens derived from prototype/index.html.
+ * Every colour supports light and dark mode via light-dark().
+ */
+@theme {
+  --font-sans: 'Archivo', system-ui, sans-serif;
+
+  --color-page: light-dark(#ffffff, #13161b);
+  --color-surface: light-dark(#f2f3f5, #1a1e25);
+  --color-card: light-dark(#ffffff, #1e232b);
+  --color-ink: light-dark(#1a1e26, #eef0f4);
+  --color-muted: light-dark(#5b6472, #9ba5b4);
+  --color-line: light-dark(#e1e4e9, #2e343e);
+
+  /* Brick red – Prague house-number plate */
+  --color-primary: light-dark(#c0392b, #d4503f);
+  --color-primary-ink: light-dark(#b03224, #ff8a78);
+  --color-primary-soft: light-dark(#fbe8e5, #3a1e1a);
+
+  /* Slate blue – Prague street-number plate */
+  --color-accent: light-dark(#1f4e8c, #3f6fb3);
+  --color-accent-ink: light-dark(#1f4e8c, #a8c6f0);
+  --color-accent-soft: light-dark(#e5edf8, #1c2a3f);
+
+  /* Lit window – focus and highlight */
+  --color-highlight: #ffc43d;
+  --color-chrome: #14273f;
+  --color-chrome-raised: #1e3a5c;
+  --color-chrome-line: #34557f;
+  --color-chrome-muted: #b5c4da;
+  --color-chrome-subtle: #4b5e7a;
+  --color-chrome-deep: #0c1a2c;
+  --color-chrome-ring: #5b79a3;
+  --color-highlight-ring: #d99b00;
+  --color-toast-success: #4ccf8a;
+  --color-toast-danger: #ff6b5b;
+
+  --color-success: light-dark(#18794a, #22955c);
+  --color-success-ink: light-dark(#18794a, #62d49c);
+  --color-success-soft: light-dark(#e2f4ea, #16321f);
+  --color-warning-ink: light-dark(#8f5600, #f3bb5e);
+  --color-warning-soft: light-dark(#fdf0d9, #3a2c12);
+  --color-danger-ink: light-dark(#b42318, #ff8f85);
+  --color-danger-soft: light-dark(#fde7e4, #3d1b19);
+  --color-info-ink: light-dark(#1d5fae, #8fbaff);
+  --color-info-soft: light-dark(#e6efff, #1a2a45);
+
+  /* Category tiles */
+  --color-cat-tools: light-dark(#fbe3de, #3b211c);
+  --color-cat-tools-ink: light-dark(#a8301f, #ff9c88);
+  --color-cat-garden: light-dark(#e1f2e3, #1a3322);
+  --color-cat-garden-ink: light-dark(#2d7840, #80d596);
+  --color-cat-household: light-dark(#e3ebf7, #1b2a3f);
+  --color-cat-household-ink: light-dark(#1f4e8c, #95bbf0);
+  --color-cat-kids: light-dark(#fdf0cd, #3a3016);
+  --color-cat-kids-ink: light-dark(#8f6200, #f5ca5f);
+  --color-cat-outdoor: light-dark(#dcf1ef, #15312f);
+  --color-cat-outdoor-ink: light-dark(#0d6b64, #71d4ca);
+  --color-cat-other: light-dark(#ebecef, #262a32);
+  --color-cat-other-ink: light-dark(#4b5160, #b7bdc9);
+
+  --animate-toast-in: toast-in 0.25s ease-out;
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-surface font-sans text-base/normal text-ink;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-highlight);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

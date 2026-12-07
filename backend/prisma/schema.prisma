@@ -1,0 +1,11 @@
+// Prisma schema – domain models will be added in later iterations.
+// Concurrency control (optimistic versioning, TTL locks) will live here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

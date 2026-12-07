@@ -1,0 +1,89 @@
+# CLAUDE.md – Sousedská půjčovna
+
+Bachelor thesis project: a "Library of Things" for neighbours in one building.
+The technical focus is **concurrency control** and **TTL locks** for reservations.
+
+## Repository layout
+
+| Path          | Content                                                              |
+| ------------- | -------------------------------------------------------------------- |
+| `frontend/`   | React + TypeScript + Vite + Tailwind CSS                             |
+| `backend/`    | Node.js + TypeScript + Express + Prisma + PostgreSQL                 |
+| `load-tests/` | Future load / concurrency tests                                      |
+| `prototype/`  | Clickable HTML prototype – **reference only, never modify**          |
+| `design/`     | Design materials – **reference only, never modify**                  |
+| `docs/`       | Thesis documentation – **never modify unless explicitly asked**      |
+
+### Frontend (`frontend/src`)
+- `components/ui` – reusable, presentational building blocks (Button, Badge, Card, Alert…). No data fetching.
+  Shared class-name helpers live in non-component modules (e.g. `buttonStyles.ts`) because of Fast Refresh.
+- `components/layout` – page shell, sidebar, navigation, demo user switcher.
+- `components/<domain>` – domain components composed from `ui`: `catalog/` (UC1), `reservation/` (UC2),
+  `requests/` (UC3). Add a new folder per domain instead of putting domain logic into `ui`.
+- `pages` – one component per route; composes components and hooks. Routes are defined in `router.tsx`.
+- `hooks` – custom React hooks (state, data fetching via services). Context objects + `useXxx` accessors
+  (`useSession`, `useToast`) live here; their providers live in `providers/`.
+- `providers` – React context providers (`SessionProvider`, `ToastProvider`).
+- `services` – all data access, one module per area (`catalogService`, `reservationService`,
+  `loanRequestService`, `sessionService`). Each function documents its future REST endpoint.
+  - `apiClient.ts` is the only place calling `fetch`; `apiError.ts` defines `ApiError` with a machine-readable code.
+  - `services/mock/` – temporary browser-side simulation of the backend (`mockServer.ts` enforces the same rules
+    and error codes as the real API, `mockData.ts` seeds data relative to today, `mockPersistence.ts` stores it in
+    localStorage so two tabs can act as two competing users). Components and hooks must never import from
+    `services/mock/` directly – only through the service modules, so switching to the real API touches services only.
+- `types` – shared TypeScript types (domain models, API error codes, feedback).
+- `utils` – pure helper functions (dates, Czech formatting and plurals) and the single source of user-facing
+  messages: `errorMessages.ts` (API error code → Czech text), `reservationMessages.ts`, `loanMessages.ts`.
+
+### Backend (`backend/src`)
+- `config` – environment validation (`env.ts`, zod) and the shared Prisma client (`database.ts`).
+- `routes` → `controllers` → `services` – strict layering:
+  - routes only map URLs to controllers,
+  - controllers handle HTTP (parse/validate input, send response), no business logic,
+  - services contain business logic and database access (Prisma).
+- `middlewares` – Express middlewares (errors, auth, validation).
+- `types`, `utils` – shared types and pure helpers.
+- `prisma/schema.prisma` – database schema; Prisma client is generated into `src/generated/` (git-ignored).
+
+## Strict rules
+
+1. **Language**
+   - All code, identifiers, file names, folder names, comments and commit messages are in **English**.
+   - All user-facing UI texts (labels, buttons, messages, validation errors shown to users) are in **Czech**.
+2. **TypeScript**
+   - `strict` mode is mandatory; never weaken `tsconfig` options.
+   - **`any` is forbidden** – including `as any`, implicit any and `// @ts-ignore`. Use `unknown` + narrowing, generics or proper types.
+   - Avoid non-null assertions (`!`); handle `undefined` explicitly.
+   - Validate external input (HTTP bodies, env variables) with zod.
+3. **Separation of concerns**
+   - One component per file; file name = component name (`PascalCase.tsx`). Hooks `useXxx.ts`, other files `camelCase.ts`.
+   - UI components are presentational; data fetching belongs in hooks/services.
+   - No business logic in controllers or React components.
+4. **No duplicate code**
+   - Before writing a new component, hook, service or helper, check whether one already exists and reuse/extend it.
+   - Shared logic goes to `utils`/`services`/`hooks`; shared UI to `components/ui`.
+5. **Styling** – Tailwind CSS utility classes only; design tokens live in `frontend/src/index.css` (`@theme`), derived from `prototype/`.
+6. **Concurrency** – any operation that changes item availability must be safe under concurrent requests
+   (DB transactions, optimistic versioning or TTL locks). Never rely on read-then-write without protection.
+   The TTL of a reservation lock is **15 minutes**, defined once in `frontend/src/utils/reservationPolicy.ts`
+   (`LOCK_TTL_MINUTES`) – never hard-code the duration in UI texts or logic. The server is the authority:
+   the client only counts down to the `expiresAt` it receives. A lock is released on cancel, on picking a new
+   range, on leaving the page, on sign-out, or by expiry (e.g. when the user simply closes the tab).
+7. **Quality gate** – after every change, `npm run build` must pass in both `frontend/` and `backend/` with no errors.
+   In `frontend/` the build runs `tsc`, ESLint (`strictTypeChecked`, zero warnings allowed) and Vite.
+8. **Tooling versions** – TypeScript is pinned to `~6.0` in both projects, because `typescript-eslint`
+   does not support TypeScript 7 yet. Do not upgrade until it does.
+
+## Commands
+
+```bash
+docker compose up -d                         # start PostgreSQL
+cd backend && npm run dev                    # API on http://localhost:3000/api
+cd backend && npm run prisma:migrate         # create/apply migrations
+cd frontend && npm run dev                   # UI on http://localhost:5173 (proxies /api)
+npm run build                                # in frontend/ or backend/
+cd frontend && npm run lint                  # ESLint only
+```
+
+The frontend currently runs on mock data (no backend needed). Use the demo user switcher in the top bar:
+Jana Nováková = borrower (UC1, UC2), Petr Dvořák = owner (UC3). „Obnovit data“ restores the seed data.
