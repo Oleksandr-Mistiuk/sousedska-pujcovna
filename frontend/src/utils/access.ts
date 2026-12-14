@@ -1,7 +1,7 @@
 import type { User } from '../types/user.ts';
 
 /** Who a group of routes is meant for. */
-export type Audience = 'resident' | 'globalAdmin';
+export type Audience = 'resident' | 'localAdmin' | 'globalAdmin';
 
 /**
  * Outcome of the client-side route guard. The server enforces the same rules;
@@ -16,7 +16,9 @@ export function isVerifiedResident(user: Pick<User, 'role' | 'status'>): boolean
 export function resolveAccess(user: Pick<User, 'role' | 'status'>, audience: Audience): AccessDecision {
   if (audience === 'globalAdmin') return user.role === 'GLOBAL_ADMIN' ? 'granted' : 'redirectHome';
   if (user.role === 'GLOBAL_ADMIN') return 'redirectHome';
-  return user.status === 'VERIFIED_RESIDENT' ? 'granted' : 'verificationRequired';
+  if (user.status !== 'VERIFIED_RESIDENT') return 'verificationRequired';
+  if (audience === 'localAdmin' && user.role !== 'LOCAL_ADMIN') return 'redirectHome';
+  return 'granted';
 }
 
 /** Landing page of a user right after signing in. */

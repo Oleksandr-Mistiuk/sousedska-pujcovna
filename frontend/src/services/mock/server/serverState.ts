@@ -5,7 +5,7 @@ import { loadServerState, loadSignedInUserId, saveServerState, saveSignedInUserI
 
 /**
  * Mutable state of the browser-side mock server, shared by all API modules.
- * Every request runs against the latest persisted state (see `handleMockRequest`).
+ * Every request runs against the latest persisted state (see `handleMockRequest` in requestCycle.ts).
  */
 interface ServerState {
   seededOn: IsoDate;
@@ -31,7 +31,7 @@ export function seedState(): void {
 }
 
 /** Picks up changes made by other tabs; seed data from a previous day is replaced. */
-function loadState(): void {
+export function loadState(): void {
   const stored = loadServerState();
   if (stored?.seededOn === todayIso()) {
     state.seededOn = stored.seededOn;
@@ -44,23 +44,9 @@ function loadState(): void {
   if (storedUserId && state.db.users.some((user) => user.id === storedUserId)) state.currentUserId = storedUserId;
 }
 
-function saveState(): void {
+export function saveState(): void {
   saveServerState({ seededOn: state.seededOn, db: state.db, idSequence: state.idSequence });
   saveSignedInUserId(state.currentUserId);
-}
-
-/**
- * Runs one request against the latest persisted state and stores the result.
- * Requests run one at a time, so each handler behaves like a serialisable DB transaction:
- * its checks and writes cannot interleave with another request.
- */
-export function handleMockRequest<TResponse>(handler: () => TResponse): TResponse {
-  loadState();
-  try {
-    return handler();
-  } finally {
-    saveState();
-  }
 }
 
 export function nextId(prefix: string): string {

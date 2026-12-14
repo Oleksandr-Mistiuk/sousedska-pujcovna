@@ -27,13 +27,18 @@ export interface User {
   role: UserRole;
   /** Average rating 1–5, `null` when the user has not been rated yet. */
   rating: number | null;
+  /** Number of published reviews the rating is the average of. */
+  reviewCount: number;
   completedLoans: number;
   /** Share of loans returned on time, 0–100. */
   onTimeReturnRate: number | null;
 }
 
 /** Public subset of a user shown to other residents. */
-export type UserSummary = Pick<User, 'id' | 'fullName' | 'flatNumber' | 'rating' | 'completedLoans' | 'onTimeReturnRate'>;
+export type UserSummary = Pick<
+  User,
+  'id' | 'fullName' | 'flatNumber' | 'rating' | 'reviewCount' | 'completedLoans' | 'onTimeReturnRate'
+>;
 
 /** What a demo account is meant to demonstrate in the user switcher. */
 export type DemoPersona = 'NEW_NEIGHBOUR' | 'BORROWER' | 'OWNER' | 'LOCAL_ADMIN' | 'GLOBAL_ADMIN';

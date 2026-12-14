@@ -1,30 +1,26 @@
-import { Link } from 'react-router';
 import type { LoanOverview } from '../../types/loan.ts';
-import { countDays, daysUntil, formatDateRange, formatDateWithWeekday, todayIso } from '../../utils/date.ts';
+import { countDays, formatDateRange, formatDateWithWeekday } from '../../utils/date.ts';
 import { formatCzk, formatDayCount } from '../../utils/format.ts';
-import { DEPOSIT_STATUS_LABELS, describeReturnDeadline } from '../../utils/loanMessages.ts';
-import { classNames } from '../../utils/classNames.ts';
-import { Button } from '../ui/Button.tsx';
-import { buttonClassNames } from '../ui/buttonStyles.ts';
+import { DEPOSIT_STATUS_LABELS } from '../../utils/loanMessages.ts';
 import { Card } from '../ui/Card.tsx';
-import { Icon } from '../ui/Icon.tsx';
 import { ItemPicture } from '../ui/ItemPicture.tsx';
+import { DisputeNotice } from './DisputeNotice.tsx';
+import { ExtensionNotice } from './ExtensionNotice.tsx';
+import { LoanCardActions } from './LoanCardActions.tsx';
+import { LoanDeadline } from './LoanDeadline.tsx';
+import type { LoanCardHandlers } from './loanDialogs.ts';
 import { LoanStatusBadge } from './LoanStatusBadge.tsx';
+import { ReviewNotice } from './ReviewNotice.tsx';
 
 interface LoanCardProps {
   overview: LoanOverview;
   isProcessing: boolean;
-  onCancel: () => void;
-  onConfirmHandover: () => void;
+  handlers: LoanCardHandlers;
 }
 
 /** One loan in "Moje půjčky"; the buttons mirror the actions the server allows. */
-export function LoanCard({ overview, isProcessing, onCancel, onConfirmHandover }: LoanCardProps) {
-  const { loan, item, side, counterpart, agreedHandover, actions } = overview;
-  const today = todayIso();
-  const daysLeft = daysUntil(loan.to, today);
-  const chatPath = `/messages/${loan.id}`;
-  const isBorrowerArranging = side === 'BORROWER' && loan.status === 'APPROVED';
+export function LoanCard({ overview, isProcessing, handlers }: LoanCardProps) {
+  const { loan, item, side, counterpart, agreedHandover, review, dispute } = overview;
 
   return (
     <Card as="article" className="mb-3 grid items-start gap-4 grid-cols-[64px_minmax(0,1fr)] sm:grid-cols-[96px_minmax(0,1fr)_auto]">
@@ -57,45 +53,19 @@ export function LoanCard({ overview, isProcessing, onCancel, onConfirmHandover }
           </span>
         </p>
 
-        {loan.status === 'ACTIVE' && (
-          <p
-            className={classNames(
-              'mt-2 flex items-center gap-1.5 text-sm font-semibold',
-              daysLeft <= 1 ? 'text-warning-ink' : 'text-ink',
-            )}
-          >
-            <Icon name="clock" size={16} />
-            {describeReturnDeadline(loan.to, daysLeft)}
-          </p>
-        )}
+        <LoanDeadline loan={loan} />
         {agreedHandover && (
           <p className="mt-2 text-sm">
-            {loan.status === 'APPROVED' ? 'Domluvené předání' : 'Domluvené vrácení'}: <b>{formatDateWithWeekday(agreedHandover.date)}</b> v <b>{agreedHandover.time}</b> ·{' '}
-            {agreedHandover.place}
+            {loan.status === 'APPROVED' ? 'Domluvené předání' : 'Domluvené vrácení'}:{' '}
+            <b>{formatDateWithWeekday(agreedHandover.date)}</b> v <b>{agreedHandover.time}</b> · {agreedHandover.place}
           </p>
         )}
+        <ExtensionNotice overview={overview} />
+        {dispute && <DisputeNotice summary={dispute} />}
+        {review && <ReviewNotice review={review} />}
       </div>
 
-      <div className="col-span-full flex flex-wrap gap-2 sm:col-span-1 sm:flex-col sm:items-stretch">
-        {actions.includes('CONFIRM_HANDOVER') && (
-          <Button size="sm" disabled={isProcessing} onClick={onConfirmHandover}>
-            Potvrdit předání
-          </Button>
-        )}
-        {actions.includes('REVIEW_REQUEST') && (
-          <Link to="/requests" className={buttonClassNames('primary', 'sm')}>
-            Posoudit žádost
-          </Link>
-        )}
-        <Link to={chatPath} className={buttonClassNames(isBorrowerArranging ? 'primary' : 'secondary', 'sm')}>
-          {isBorrowerArranging ? 'Domluvit předání' : 'Otevřít chat'}
-        </Link>
-        {actions.includes('CANCEL') && (
-          <Button variant="danger" size="sm" disabled={isProcessing} onClick={onCancel}>
-            {loan.status === 'PENDING' ? 'Zrušit žádost' : 'Stornovat'}
-          </Button>
-        )}
-      </div>
+      <LoanCardActions overview={overview} isProcessing={isProcessing} handlers={handlers} />
     </Card>
   );
 }

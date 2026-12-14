@@ -7,9 +7,10 @@ interface TextAreaFieldProps {
   value: string;
   onChange: (value: string) => void;
   rows?: number;
+  maxLength?: number;
 }
 
-export function TextAreaField({ label, hint, placeholder, value, onChange, rows = 3 }: TextAreaFieldProps) {
+export function TextAreaField({ label, hint, placeholder, value, onChange, rows = 3, maxLength }: TextAreaFieldProps) {
   const id = useId();
   return (
     <div>
@@ -19,6 +20,7 @@ export function TextAreaField({ label, hint, placeholder, value, onChange, rows 
       <textarea
         id={id}
         rows={rows}
+        maxLength={maxLength}
         placeholder={placeholder}
         value={value}
         onChange={(event) => {

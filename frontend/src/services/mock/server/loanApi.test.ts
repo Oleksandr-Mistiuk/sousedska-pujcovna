@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { HandoverConfirmationInput } from '../../../types/loan.ts';
+import type { HandoverConfirmationInput, ReturnConfirmationInput } from '../../../types/loan.ts';
 import { advanceDays, asUser, day, errorCodeOf, startServer, stopServer } from './serverTestHarness.ts';
 
 const CHECKED: HandoverConfirmationInput = {
@@ -133,5 +133,67 @@ describe('Cancelling a loan by the borrower', () => {
     expect(errorCodeOf(() => asUser('petr', (server) => server.cancelLoan('loan-101', { expectedVersion: 1 })))).toBe(
       'FORBIDDEN',
     );
+  });
+});
+
+const RETURNED_OK: ReturnConfirmationInput = { expectedVersion: 1, conditionConfirmed: true, depositReturned: true };
+
+describe('UC7 – return and refund of the deposit', () => {
+  beforeEach(startServer);
+  afterEach(stopServer);
+
+  it('ends the loan, refunds the deposit and frees the item for the next handover', () => {
+    const loan = asUser('martin', (server) => server.confirmReturn('loan-102', RETURNED_OK));
+    expect(loan).toMatchObject({ status: 'RETURNED', depositStatus: 'RETURNED', version: 2 });
+    expect(loan.returnedAt).not.toBeNull();
+
+    const lastMessage = asUser('jana', (server) => server.getConversation('loan-102')).messages.at(-1);
+    expect(lastMessage).toMatchObject({ event: { type: 'ITEM_RETURNED', deposit: 1500, daysLate: 0 } });
+    expect(asUser('martin', (server) => server.confirmHandover('loan-108', { ...CHECKED, expectedVersion: 1 })).status).toBe(
+      'ACTIVE',
+    );
+  });
+
+  it('counts an on-time return into the borrower reliability and offers both parties to rate', () => {
+    asUser('martin', (server) => server.confirmReturn('loan-102', RETURNED_OK));
+    const borrower = asUser('martin', (server) => server.getMyLoans()).lent.find((o) => o.loan.id === 'loan-102');
+    expect(borrower?.counterpart).toMatchObject({ completedLoans: 3, onTimeReturnRate: 100 });
+    expect(borrower?.actions).toContain('RATE');
+    const borrowerView = asUser('jana', (server) => server.getMyLoans()).borrowed.find((o) => o.loan.id === 'loan-102');
+    expect(borrowerView?.actions).toContain('RATE');
+  });
+
+  it('records a late return and lowers the on-time rate of the borrower', () => {
+    const loan = asUser('eva', (server) => server.confirmReturn('loan-110', RETURNED_OK));
+    expect(loan.status).toBe('RETURNED');
+    const messages = asUser('petr', (server) => server.getConversation('loan-110')).messages;
+    expect(messages.at(-1)).toMatchObject({ event: { type: 'ITEM_RETURNED', daysLate: 1 } });
+    const petr = asUser('eva', (server) => server.getMyLoans()).lent.find((o) => o.loan.id === 'loan-110')?.counterpart;
+    expect(petr).toMatchObject({ completedLoans: 8, onTimeReturnRate: 88 });
+  });
+
+  it('requires the checklist and lets only the owner confirm the return', () => {
+    expect(
+      errorCodeOf(() => asUser('martin', (server) => server.confirmReturn('loan-102', { ...RETURNED_OK, depositReturned: false }))),
+    ).toBe('VALIDATION_FAILED');
+    expect(errorCodeOf(() => asUser('jana', (server) => server.confirmReturn('loan-102', RETURNED_OK)))).toBe('FORBIDDEN');
+    expect(errorCodeOf(() => asUser('petr', (server) => server.confirmReturn('loan-101', RETURNED_OK)))).toBe('INVALID_STATE');
+  });
+
+  it('refuses a second change based on the same version (return vs. problem report in two tabs)', () => {
+    asUser('martin', (server) => server.confirmReturn('loan-102', RETURNED_OK));
+    expect(
+      errorCodeOf(() =>
+        asUser('martin', (server) =>
+          server.reportProblem('loan-102', {
+            expectedVersion: 1,
+            kind: 'LATE_RETURN',
+            description: 'Pozdě.',
+            photoUrls: [],
+            claimAmount: 100,
+          }),
+        ),
+      ),
+    ).toBe('STALE_VERSION');
   });
 });

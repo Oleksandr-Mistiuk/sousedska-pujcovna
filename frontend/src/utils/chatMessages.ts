@@ -1,6 +1,7 @@
 import type { ChatMessage, HandoverProposalStatus, SystemEvent } from '../types/message.ts';
-import { formatDateRange, formatShortDate } from './date.ts';
-import { formatCzk } from './format.ts';
+import { formatDate, formatDateRange, formatShortDate } from './date.ts';
+import { DECISION_LEVEL_LABELS, ESCALATION_REASON_TEXTS, PROBLEM_KIND_LABELS } from './disputeMessages.ts';
+import { formatCzk, formatDayCount } from './format.ts';
 
 /** Czech sentence for an event the system recorded in a loan conversation. */
 export function describeSystemEvent(event: SystemEvent): string {
@@ -22,8 +23,32 @@ export function describeSystemEvent(event: SystemEvent): string {
     }
     case 'HANDOVER_CANCELLED':
       return 'Výpůjčka stornována při předání · kauce se nepředává';
-    case 'ITEM_RETURNED':
-      return event.deposit > 0 ? 'Předmět vrácen · kauce vrácena v plné výši' : 'Předmět vrácen';
+    case 'ITEM_RETURNED': {
+      const late = event.daysLate > 0 ? ` se zpožděním ${formatDayCount(event.daysLate)}` : '';
+      return `Předmět vrácen${late}${event.deposit > 0 ? ' · kauce vrácena v plné výši' : ''}`;
+    }
+    case 'LOAN_OVERDUE':
+      return 'Výpůjčka je po termínu vrácení';
+    case 'EXTENSION_REQUESTED':
+      return `Žádost o prodloužení do ${formatDate(event.to)}: ${event.reason}`;
+    case 'EXTENSION_APPROVED':
+      return `Prodloužení schváleno · nový termín vrácení ${formatDate(event.to)} · poplatek ${formatCzk(event.totalFee)}`;
+    case 'EXTENSION_REJECTED':
+      return 'Prodloužení zamítnuto · platí původní termín vrácení';
+    case 'REVIEWS_PUBLISHED':
+      return 'Obě strany hodnotily · hodnocení zveřejněna';
+    case 'PROBLEM_REPORTED':
+      return `Nahlášen problém: ${PROBLEM_KIND_LABELS[event.kind]} · návrh srážky ${formatCzk(event.claimAmount)}`;
+    case 'CLAIM_ACCEPTED':
+      return `Dohoda stran · vlastníkovi ${formatCzk(event.ownerAmount)}, vypůjčiteli ${formatCzk(event.borrowerAmount)} (vyrovnání mimo aplikaci)`;
+    case 'DISPUTE_ASSIGNED':
+      return `Spor předán správci domu (${event.arbiterName}) k arbitráži`;
+    case 'DISPUTE_ESCALATED':
+      return `Spor eskalován na globálního administrátora · ${ESCALATION_REASON_TEXTS[event.reason]}`;
+    case 'DISPUTE_DECIDED':
+      return `Rozhodnutí (${DECISION_LEVEL_LABELS[event.level]}): vlastníkovi ${formatCzk(event.ownerAmount)}, vypůjčiteli ${formatCzk(event.borrowerAmount)} · vyrovnání provedou sousedé`;
+    case 'DISPUTE_APPEALED':
+      return 'Podáno odvolání · spor řeší globální administrátor';
   }
 }
 

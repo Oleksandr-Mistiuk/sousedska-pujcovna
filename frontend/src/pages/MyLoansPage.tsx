@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { HandoverDialog } from '../components/loans/HandoverDialog.tsx';
 import { LoanCard } from '../components/loans/LoanCard.tsx';
+import { LoanDialogHost } from '../components/loans/LoanDialogHost.tsx';
+import type { OpenLoanDialog } from '../components/loans/loanDialogs.ts';
 import { Alert } from '../components/ui/Alert.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
 import { LoadingIndicator } from '../components/ui/LoadingIndicator.tsx';
@@ -18,18 +19,15 @@ const EMPTY_TEXTS: Record<LoansTab, string> = {
   lent: 'Až si od vás soused něco půjčí, uvidíte to zde.',
 };
 
-/** Loans of the user on both sides; the owner confirms handovers here (UC5). */
+/** Loans of the user on both sides: handover, extension, return, rating and disputes (UC5–UC9). */
 export function MyLoansPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab: LoansTab = searchParams.get('tab') === 'lent' ? 'lent' : 'borrowed';
   const loans = useMyLoans();
   const actions = useLoanActions(loans.reload);
-  const [handoverLoanId, setHandoverLoanId] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<OpenLoanDialog | null>(null);
 
   const list = loans.data?.[tab] ?? [];
-  const handoverOverview = loans.data?.lent.find(
-    (overview) => overview.loan.id === handoverLoanId && overview.actions.includes('CONFIRM_HANDOVER'),
-  );
 
   return (
     <>
@@ -54,30 +52,37 @@ export function MyLoansPage() {
         (list.length === 0 ? (
           <EmptyState title="Zatím tu nic není" description={EMPTY_TEXTS[tab]} />
         ) : (
-          list.map((overview) => (
-            <LoanCard
-              key={overview.loan.id}
-              overview={overview}
-              isProcessing={actions.pendingLoanId === overview.loan.id}
-              onCancel={() => void actions.cancel(overview.loan)}
-              onConfirmHandover={() => {
-                setHandoverLoanId(overview.loan.id);
-              }}
-            />
-          ))
+          list.map((overview) => {
+            const { loan, dispute } = overview;
+            return (
+              <LoanCard
+                key={loan.id}
+                overview={overview}
+                isProcessing={actions.pendingLoanId === loan.id}
+                handlers={{
+                  onCancel: () => void actions.cancel(loan),
+                  onOpenDialog: (kind) => {
+                    setDialog({ kind, loanId: loan.id });
+                  },
+                  onDecideExtension: (isApproved) => void actions.decideExtension(loan, isApproved),
+                  onAcceptClaim: () => {
+                    if (dispute) void actions.acceptClaim(dispute.dispute);
+                  },
+                }}
+              />
+            );
+          })
         ))}
 
-      {handoverOverview && (
-        <HandoverDialog
-          overview={handoverOverview}
-          isProcessing={actions.pendingLoanId === handoverOverview.loan.id}
-          onConfirm={(details) => actions.confirmHandover(handoverOverview.loan, details)}
-          onCancelLoan={() => actions.cancelHandover(handoverOverview.loan)}
-          onClose={() => {
-            setHandoverLoanId(null);
-          }}
-        />
-      )}
+      <LoanDialogHost
+        dialog={dialog}
+        overviews={list}
+        actions={actions}
+        onOpen={setDialog}
+        onClose={() => {
+          setDialog(null);
+        }}
+      />
     </>
   );
 }

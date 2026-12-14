@@ -32,17 +32,17 @@ export function stopServer(): void {
   vi.useRealTimers();
 }
 
+/**
+ * Moves the clock forward while the server keeps its data, even across midnight. (Without this,
+ * the demo server would replace the seed data on a new day, as it does in the browser.)
+ */
 export function advanceMinutes(minutes: number): void {
   vi.setSystemTime(new Date(Date.now() + minutes * 60_000));
+  state.seededOn = todayIso();
 }
 
-/**
- * Moves the clock to another day while the server keeps its data. (Without this, the demo
- * server would replace the seed data on a new day, as it does in the browser.)
- */
 export function advanceDays(days: number): void {
-  vi.setSystemTime(new Date(Date.now() + days * 86_400_000));
-  state.seededOn = todayIso();
+  advanceMinutes(days * 24 * 60);
 }
 
 /**

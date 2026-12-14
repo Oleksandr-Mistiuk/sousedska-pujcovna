@@ -1,15 +1,16 @@
 import type { LoanOverview } from '../../types/loan.ts';
 import { formatDateRange } from '../../utils/date.ts';
+import type { LoanDialogKind } from '../loans/loanDialogs.ts';
 import { LoanStatusBadge } from '../loans/LoanStatusBadge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { ItemPicture } from '../ui/ItemPicture.tsx';
 
 interface ConversationHeaderProps {
   overview: LoanOverview;
-  onConfirmHandover: () => void;
+  onOpenDialog: (kind: LoanDialogKind) => void;
 }
 
-export function ConversationHeader({ overview, onConfirmHandover }: ConversationHeaderProps) {
+export function ConversationHeader({ overview, onOpenDialog }: ConversationHeaderProps) {
   const { loan, item, counterpart, actions } = overview;
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
@@ -27,8 +28,23 @@ export function ConversationHeader({ overview, onConfirmHandover }: Conversation
       </div>
       <LoanStatusBadge status={loan.status} />
       {actions.includes('CONFIRM_HANDOVER') && (
-        <Button size="sm" onClick={onConfirmHandover}>
+        <Button
+          size="sm"
+          onClick={() => {
+            onOpenDialog('handover');
+          }}
+        >
           Potvrdit předání
+        </Button>
+      )}
+      {actions.includes('CONFIRM_RETURN') && (
+        <Button
+          size="sm"
+          onClick={() => {
+            onOpenDialog('return');
+          }}
+        >
+          Potvrdit vrácení
         </Button>
       )}
     </div>

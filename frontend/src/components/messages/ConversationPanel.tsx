@@ -6,7 +6,8 @@ import { useSession } from '../../hooks/useSession.ts';
 import { todayIso } from '../../utils/date.ts';
 import { getErrorMessage } from '../../utils/errorMessages.ts';
 import { DEFAULT_HANDOVER_TIME, suggestHandoverDate } from '../../utils/handoverPolicy.ts';
-import { HandoverDialog } from '../loans/HandoverDialog.tsx';
+import { LoanDialogHost } from '../loans/LoanDialogHost.tsx';
+import type { OpenLoanDialog } from '../loans/loanDialogs.ts';
 import { Alert } from '../ui/Alert.tsx';
 import { LoadingIndicator } from '../ui/LoadingIndicator.tsx';
 import { ConversationHeader } from './ConversationHeader.tsx';
@@ -20,7 +21,7 @@ interface ConversationPanelProps {
   onConversationChange: () => void;
 }
 
-/** Conversation of one loan with the handover agreement (UC4) and confirmation (UC5). */
+/** Conversation of one loan with the handover agreement (UC4), its confirmation (UC5) and the return (UC7). */
 export function ConversationPanel({ loanId, onConversationChange }: ConversationPanelProps) {
   const { user } = useSession();
   const chat = useConversation(loanId, onConversationChange);
@@ -30,7 +31,7 @@ export function ConversationPanel({ loanId, onConversationChange }: Conversation
   });
   const photo = useImageAttachment();
   const [isProposalFormOpen, setIsProposalFormOpen] = useState(false);
-  const [isHandoverDialogOpen, setIsHandoverDialogOpen] = useState(false);
+  const [dialog, setDialog] = useState<OpenLoanDialog | null>(null);
 
   const { conversation } = chat;
   if (!conversation) {
@@ -58,8 +59,8 @@ export function ConversationPanel({ loanId, onConversationChange }: Conversation
     <div className="flex min-h-140 flex-col">
       <ConversationHeader
         overview={overview}
-        onConfirmHandover={() => {
-          setIsHandoverDialogOpen(true);
+        onOpenDialog={(kind) => {
+          setDialog({ kind, loanId: loan.id });
         }}
       />
       <MessageList
@@ -105,17 +106,15 @@ export function ConversationPanel({ loanId, onConversationChange }: Conversation
         />
       )}
 
-      {isHandoverDialogOpen && actions.includes('CONFIRM_HANDOVER') && (
-        <HandoverDialog
-          overview={overview}
-          isProcessing={loanActions.pendingLoanId === loan.id}
-          onConfirm={(details) => loanActions.confirmHandover(loan, details)}
-          onCancelLoan={() => loanActions.cancelHandover(loan)}
-          onClose={() => {
-            setIsHandoverDialogOpen(false);
-          }}
-        />
-      )}
+      <LoanDialogHost
+        dialog={dialog}
+        overviews={[overview]}
+        actions={loanActions}
+        onOpen={setDialog}
+        onClose={() => {
+          setDialog(null);
+        }}
+      />
     </div>
   );
 }

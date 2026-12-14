@@ -11,6 +11,7 @@ const STATUS_TONES: Record<LoanStatus, BadgeTone> = {
   CANCELLED: 'neutral',
   OVERDUE: 'danger',
   DISPUTE: 'danger',
+  RESOLVED: 'success',
 };
 
 export function LoanStatusBadge({ status }: { status: LoanStatus }) {

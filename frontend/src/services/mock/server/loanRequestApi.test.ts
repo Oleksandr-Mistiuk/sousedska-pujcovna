@@ -60,7 +60,7 @@ describe('UC3 – owner decides loan requests', () => {
   });
 
   it('counts pending requests and approved loans waiting for a handover in the navigation', () => {
-    expect(asUser('petr', (server) => server.getNavigationCounts())).toEqual({ pendingLoanRequests: 3, awaitingHandover: 1 });
-    expect(asUser('tomas', (server) => server.getNavigationCounts())).toEqual({ pendingLoanRequests: 0, awaitingHandover: 0 });
+    expect(asUser('petr', (server) => server.getNavigationCounts())).toMatchObject({ pendingLoanRequests: 3, loansNeedingAction: 1 });
+    expect(asUser('tomas', (server) => server.getNavigationCounts())).toMatchObject({ pendingLoanRequests: 0, loansNeedingAction: 0 });
   });
 });

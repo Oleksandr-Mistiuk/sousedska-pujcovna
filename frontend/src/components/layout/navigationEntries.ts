@@ -8,6 +8,8 @@ export interface NavEntry {
   label: string;
   icon: IconName;
   count?: number;
+  /** Heading of the group the entry starts (shown on wide screens). */
+  section?: string;
 }
 
 /**
@@ -16,14 +18,24 @@ export interface NavEntry {
  */
 export function buildNavigation(user: Pick<User, 'role' | 'status'>, counts: NavigationCounts): NavEntry[] {
   if (user.role === 'GLOBAL_ADMIN') {
-    return [{ to: '/admin/escalations', label: 'Eskalované spory', icon: 'scale' }];
+    return [{ to: '/admin/escalations', label: 'Eskalované spory', icon: 'scale', count: counts.escalatedDisputes }];
   }
   if (!isVerifiedResident(user)) return [{ to: '/catalog', label: 'Katalog', icon: 'search' }];
 
-  return [
+  const entries: NavEntry[] = [
     { to: '/catalog', label: 'Katalog', icon: 'search' },
-    { to: '/loans', label: 'Moje půjčky', icon: 'swap', count: counts.awaitingHandover },
+    { to: '/loans', label: 'Moje půjčky', icon: 'swap', count: counts.loansNeedingAction },
     { to: '/requests', label: 'Žádosti ke schválení', icon: 'inbox', count: counts.pendingLoanRequests },
     { to: '/messages', label: 'Zprávy', icon: 'chat' },
   ];
+  if (user.role === 'LOCAL_ADMIN') {
+    entries.push({
+      to: '/building/disputes',
+      label: 'Spory a incidenty',
+      icon: 'scale',
+      count: counts.disputesToDecide,
+      section: 'Správa domu',
+    });
+  }
+  return entries;
 }

@@ -22,7 +22,12 @@ async function loadInitialSession(): Promise<InitialSession> {
   return { session, demoUsers };
 }
 
-const EMPTY_COUNTS: NavigationCounts = { pendingLoanRequests: 0, awaitingHandover: 0 };
+const EMPTY_COUNTS: NavigationCounts = {
+  pendingLoanRequests: 0,
+  loansNeedingAction: 0,
+  disputesToDecide: 0,
+  escalatedDisputes: 0,
+};
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const initial = useAsyncData(loadInitialSession);

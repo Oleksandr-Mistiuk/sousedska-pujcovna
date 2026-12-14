@@ -6,7 +6,6 @@ import type {
   HandoverProposalMessage,
   PhotoMessageInput,
 } from '../../../types/message.ts';
-import type { LoanAction } from '../../../types/loan.ts';
 import { MAX_MESSAGE_LENGTH } from '../../../utils/conversationPolicy.ts';
 import { todayIso } from '../../../utils/date.ts';
 import { isValidTimeOfDay, isWithinQuietHours, MAX_HANDOVER_PLACE_LENGTH } from '../../../utils/handoverPolicy.ts';
@@ -27,7 +26,7 @@ import {
   storeMessage,
 } from './conversationLog.ts';
 import { requireImageDataUrl, requireText } from './inputValidation.ts';
-import { availableLoanActions, toLoanOverview } from './loanViews.ts';
+import { availableLoanActions, requireLoanAction, toLoanOverview } from './loanViews.ts';
 import { conflict, forbidden, invalidInput, notFound } from './serverErrors.ts';
 import { state } from './serverState.ts';
 
@@ -35,15 +34,9 @@ import { state } from './serverState.ts';
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-function requireAction(participant: ParticipantLoan, action: LoanAction): void {
-  if (availableLoanActions(participant.loan, participant.side).includes(action)) return;
-  if (action === 'SEND_MESSAGE') throw conflict('CONVERSATION_CLOSED', 'The conversation of this loan is closed');
-  throw conflict('INVALID_STATE', `Action ${action} is not allowed in state ${participant.loan.status}`);
-}
-
 /** A proposal of the other party that is still open, if the loan allows agreeing on a handover. */
 function confirmableProposal(participant: ParticipantLoan): HandoverProposalMessage | null {
-  if (!availableLoanActions(participant.loan, participant.side).includes('PROPOSE_HANDOVER')) return null;
+  if (!availableLoanActions(participant).includes('PROPOSE_HANDOVER')) return null;
   return (
     handoverProposalsOfLoan(participant.loan.id).find(
       (proposal) => proposal.status === 'PROPOSED' && proposal.authorId !== state.currentUserId,
@@ -83,7 +76,7 @@ export const messageApi = {
 
   sendTextMessage(loanId: string, text: string): ChatMessage {
     const participant = findParticipantLoan(loanId);
-    requireAction(participant, 'SEND_MESSAGE');
+    requireLoanAction(participant, 'SEND_MESSAGE');
     return storeMessage({
       kind: 'TEXT',
       ...newMessageMeta(loanId),
@@ -94,7 +87,7 @@ export const messageApi = {
 
   sendPhotoMessage(loanId: string, input: PhotoMessageInput): ChatMessage {
     const participant = findParticipantLoan(loanId);
-    requireAction(participant, 'SEND_MESSAGE');
+    requireLoanAction(participant, 'SEND_MESSAGE');
     return storeMessage({
       kind: 'PHOTO',
       ...newMessageMeta(loanId),
@@ -108,7 +101,7 @@ export const messageApi = {
   /** A new proposal replaces every earlier proposal that is still waiting for an answer. */
   proposeHandover(loanId: string, input: HandoverProposalInput): HandoverProposalMessage {
     const participant = findParticipantLoan(loanId);
-    requireAction(participant, 'PROPOSE_HANDOVER');
+    requireLoanAction(participant, 'PROPOSE_HANDOVER');
     if (!ISO_DATE_PATTERN.test(input.date) || input.date < todayIso()) throw invalidInput('Invalid handover day');
     if (!isValidTimeOfDay(input.time)) throw invalidInput('Invalid handover time');
     if (isWithinQuietHours(input.time)) throw invalidInput('Handover during quiet hours', 'QUIET_HOURS');
@@ -134,7 +127,7 @@ export const messageApi = {
    */
   confirmHandoverProposal(loanId: string, proposalId: string): HandoverProposalMessage {
     const participant = findParticipantLoan(loanId);
-    requireAction(participant, 'PROPOSE_HANDOVER');
+    requireLoanAction(participant, 'PROPOSE_HANDOVER');
     const proposal = handoverProposalsOfLoan(loanId).find((candidate) => candidate.id === proposalId);
     if (!proposal) throw notFound();
     if (proposal.authorId === state.currentUserId) throw forbidden('A proposal is confirmed by the other party');

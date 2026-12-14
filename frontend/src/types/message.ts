@@ -1,4 +1,5 @@
 import type { IsoDate, IsoDateTime } from './common.ts';
+import type { DecisionLevel, EscalationReason, ProblemKind } from './dispute.ts';
 import type { LoanOverview } from './loan.ts';
 import type { UserSummary } from './user.ts';
 
@@ -17,7 +18,18 @@ export type SystemEvent =
   | { type: 'HANDOVER_AGREED'; date: IsoDate; time: TimeOfDay; place: string }
   | { type: 'HANDOVER_CONFIRMED'; deposit: number; defectNote: string }
   | { type: 'HANDOVER_CANCELLED' }
-  | { type: 'ITEM_RETURNED'; deposit: number };
+  | { type: 'LOAN_OVERDUE' }
+  | { type: 'EXTENSION_REQUESTED'; to: IsoDate; reason: string }
+  | { type: 'EXTENSION_APPROVED'; to: IsoDate; totalFee: number }
+  | { type: 'EXTENSION_REJECTED' }
+  | { type: 'ITEM_RETURNED'; deposit: number; daysLate: number }
+  | { type: 'REVIEWS_PUBLISHED' }
+  | { type: 'PROBLEM_REPORTED'; kind: ProblemKind; claimAmount: number }
+  | { type: 'CLAIM_ACCEPTED'; ownerAmount: number; borrowerAmount: number }
+  | { type: 'DISPUTE_ASSIGNED'; arbiterName: string }
+  | { type: 'DISPUTE_ESCALATED'; reason: EscalationReason }
+  | { type: 'DISPUTE_DECIDED'; ownerAmount: number; borrowerAmount: number; level: DecisionLevel }
+  | { type: 'DISPUTE_APPEALED' };
 
 export type HandoverProposalStatus = 'PROPOSED' | 'CONFIRMED' | 'SUPERSEDED';
 

@@ -1,6 +1,13 @@
 import type { Item } from '../../../types/item.ts';
-import type { Loan, LoanRequest, LoanRequestsOverview, LoanVersionInput, ResolvedLoanRequest } from '../../../types/loan.ts';
-import { dateOfTimestamp, todayIso } from '../../../utils/date.ts';
+import type {
+  ExtensionRequest,
+  Loan,
+  LoanRequest,
+  LoanRequestsOverview,
+  LoanVersionInput,
+  ResolvedLoanRequest,
+} from '../../../types/loan.ts';
+import { countDays, dateOfTimestamp, todayIso } from '../../../utils/date.ts';
 import {
   assertVersion,
   findParticipantLoan,
@@ -9,9 +16,9 @@ import {
   requireResident,
   requireSide,
   toSummary,
-  touchLoan,
+  touchRecord,
 } from './access.ts';
-import { findConflicts } from './availability.ts';
+import { findConflicts, pendingExtensionDays } from './availability.ts';
 import { recordSystemEvent } from './conversationLog.ts';
 import { conflict } from './serverErrors.ts';
 import { nowIso, state } from './serverState.ts';
@@ -45,8 +52,25 @@ export const loanRequestApi = {
         loan,
         item,
         borrower: toSummary(findUser(loan.borrowerId)),
-        conflicts: findConflicts(loan, item),
+        conflicts: findConflicts({ loanId: loan.id, from: loan.from, to: loan.to }, item),
       }));
+
+    const extensions: ExtensionRequest[] = ownedLoansWhere((loan) => loan.extension?.status === 'PENDING').flatMap(
+      ({ loan, item }) => {
+        const extraDays = pendingExtensionDays(loan);
+        if (!extraDays || !loan.extension) return [];
+        return [
+          {
+            loan,
+            item,
+            borrower: toSummary(findUser(loan.borrowerId)),
+            extension: loan.extension,
+            newTotalFee: countDays({ from: loan.from, to: loan.extension.to }) * item.dailyFee,
+            conflicts: findConflicts({ loanId: loan.id, ...extraDays }, item),
+          },
+        ];
+      },
+    );
 
     const resolvedToday: ResolvedLoanRequest[] = ownedLoansWhere(
       (loan) =>
@@ -63,23 +87,23 @@ export const loanRequestApi = {
       }))
       .sort((a, b) => b.decidedAt.localeCompare(a.decidedAt));
 
-    return { pending, resolvedToday };
+    return { pending, extensions, resolvedToday };
   },
 
   /** Conflicts are evaluated inside the same request as the write – no read-then-write gap. */
   approveLoanRequest(loanId: string, input: LoanVersionInput): Loan {
     const { loan, item } = findPendingRequest(loanId, input);
-    if (findConflicts(loan, item).some((found) => found.isBlocking)) {
+    if (findConflicts({ loanId: loan.id, from: loan.from, to: loan.to }, item).some((found) => found.isBlocking)) {
       throw conflict('LOAN_CONFLICT', 'Request conflicts with another reservation');
     }
-    touchLoan(loan, { status: 'APPROVED', decidedAt: nowIso() });
+    touchRecord(loan, { status: 'APPROVED', decidedAt: nowIso() });
     recordSystemEvent(loan.id, { type: 'REQUEST_APPROVED' });
     return loan;
   },
 
   rejectLoanRequest(loanId: string, input: LoanVersionInput): Loan {
     const { loan } = findPendingRequest(loanId, input);
-    touchLoan(loan, { status: 'REJECTED', depositStatus: 'VOIDED', decidedAt: nowIso() });
+    touchRecord(loan, { status: 'REJECTED', depositStatus: 'VOIDED', decidedAt: nowIso() });
     recordSystemEvent(loan.id, { type: 'REQUEST_REJECTED' });
     return loan;
   },

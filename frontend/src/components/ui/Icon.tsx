@@ -1,3 +1,5 @@
+import { classNames } from '../../utils/classNames.ts';
+
 export type IconName =
   | 'search'
   | 'inbox'
@@ -10,7 +12,9 @@ export type IconName =
   | 'swap'
   | 'chat'
   | 'scale'
-  | 'paperclip';
+  | 'paperclip'
+  | 'star'
+  | 'alert';
 
 const PATHS: Record<IconName, string> = {
   search: 'M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM20 20l-4-4',
@@ -25,16 +29,28 @@ const PATHS: Record<IconName, string> = {
   chat: 'M4 5h16v11H9l-5 4z',
   scale: 'M12 4v16M8 20h8M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z',
   paperclip: 'M20 11l-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7',
+  star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z',
+  alert: 'M12 4l9 16H3zM12 10v4M12 17v.5',
 };
 
-export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+interface IconProps {
+  name: IconName;
+  size?: number;
+  /** Fills the shape with the current colour (e.g. a selected star). */
+  isFilled?: boolean;
+}
+
+export function Icon({ name, size = 20, isFilled = false }: IconProps) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="flex-none fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+      className={classNames(
+        'flex-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]',
+        isFilled ? 'fill-current' : 'fill-none',
+      )}
     >
       <path d={PATHS[name]} />
     </svg>

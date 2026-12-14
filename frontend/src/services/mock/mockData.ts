@@ -1,8 +1,11 @@
 import type { IsoDate, IsoDateTime } from '../../types/common.ts';
+import type { AuditEntry } from '../../types/audit.ts';
 import type { ReservationLock } from '../../types/availability.ts';
+import type { Dispute } from '../../types/dispute.ts';
 import type { Category, Item } from '../../types/item.ts';
 import type { Loan } from '../../types/loan.ts';
 import type { ChatMessage, SystemEvent } from '../../types/message.ts';
+import type { Review } from '../../types/review.ts';
 import type { Building, DemoPersona, User } from '../../types/user.ts';
 import { addDays } from '../../utils/date.ts';
 
@@ -14,6 +17,9 @@ export interface MockDatabase {
   loans: Loan[];
   locks: ReservationLock[];
   messages: ChatMessage[];
+  reviews: Review[];
+  disputes: Dispute[];
+  auditLog: AuditEntry[];
 }
 
 /** Accounts offered by the demo user switcher, one per role of the prototype. */
@@ -68,6 +74,8 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     status: 'VERIFIED_RESIDENT',
     role: 'RESIDENT',
     rating,
+    // Every completed loan of the seed got one published review.
+    reviewCount: completedLoans,
     completedLoans,
     onTimeReturnRate,
   });
@@ -79,6 +87,7 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     status,
     role,
     rating: null,
+    reviewCount: 0,
     completedLoans: 0,
     onTimeReturnRate: null,
   });
@@ -236,8 +245,8 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
 
   const loan = (
     fields: Pick<Loan, 'id' | 'itemId' | 'borrowerId' | 'status' | 'from' | 'to' | 'totalFee' | 'deposit' | 'depositStatus'> &
-      Partial<Pick<Loan, 'note' | 'decidedAt' | 'handedOverAt'>> & { createdAt: IsoDateTime },
-  ): Loan => ({ note: '', decidedAt: null, handedOverAt: null, version: 1, ...fields });
+      Partial<Pick<Loan, 'note' | 'decidedAt' | 'handedOverAt' | 'returnedAt'>> & { createdAt: IsoDateTime },
+  ): Loan => ({ note: '', decidedAt: null, handedOverAt: null, returnedAt: null, extension: null, version: 1, ...fields });
 
   const loans: Loan[] = [
     loan({
@@ -254,11 +263,13 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
       id: 'loan-103', itemId: 'ladder-alu', borrowerId: 'jana', status: 'RETURNED',
       from: day(-9), to: day(-7), totalFee: 0, deposit: 300, depositStatus: 'RETURNED',
       createdAt: at(-11, '09:12'), decidedAt: at(-11, '10:30'), handedOverAt: at(-9, '17:30'),
+      returnedAt: at(-7, '18:05'),
     }),
     loan({
       id: 'loan-104', itemId: 'drill-bosch', borrowerId: 'ondrej', status: 'RETURNED',
       from: day(-15), to: day(-11), totalFee: 250, deposit: 500, depositStatus: 'RETURNED',
       createdAt: at(-17, '18:00'), decidedAt: at(-17, '19:20'), handedOverAt: at(-15, '18:00'),
+      returnedAt: at(-11, '20:11'),
     }),
     loan({
       id: 'loan-105', itemId: 'tent-husky', borrowerId: 'ondrej', status: 'PENDING',
@@ -280,7 +291,23 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
       from: day(3), to: day(4), totalFee: 200, deposit: 1500, depositStatus: 'AWAITING',
       createdAt: at(-4, '11:50'), decidedAt: at(-4, '12:00'),
     }),
+    /* The projector came back damaged; Martin arbitrates the dispute (UC9–UC10). */
+    loan({
+      id: 'loan-109', itemId: 'projector-epson', borrowerId: 'ondrej', status: 'DISPUTE',
+      from: day(-24), to: day(-21), totalFee: 480, deposit: 2000, depositStatus: 'DISPUTED',
+      createdAt: at(-26, '10:00'), decidedAt: at(-26, '12:00'), handedOverAt: at(-24, '18:00'),
+      returnedAt: at(-21, '20:10'),
+    }),
+    /* Petr has not returned Eva's ladder yet (UC7 – overdue loan). */
+    loan({
+      id: 'loan-110', itemId: 'ladder-alu', borrowerId: 'petr', status: 'OVERDUE',
+      from: day(-4), to: day(-1), totalFee: 0, deposit: 300, depositStatus: 'HELD',
+      createdAt: at(-6, '19:00'), decidedAt: at(-6, '19:30'), handedOverAt: at(-4, '17:45'),
+    }),
   ];
+
+  /** The local administrator got the projector dispute yesterday – well within the decision deadline. */
+  const disputeAssignedAt = new Date(now.getTime() - 20 * 60 * 60 * 1000).toISOString();
 
   /* Conversations of the loans (UC4), based on the threads of the prototype. */
   let messageSequence = 0;
@@ -326,10 +353,10 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     text('loan-102', at(-2, '19:12'), 'jana', 'Jasně, při vrácení všechno přinesu.'),
 
     system('loan-103', at(-9, '17:30'), { type: 'HANDOVER_CONFIRMED', deposit: 300, defectNote: '' }),
-    system('loan-103', at(-7, '18:05'), { type: 'ITEM_RETURNED', deposit: 300 }),
+    system('loan-103', at(-7, '18:05'), { type: 'ITEM_RETURNED', deposit: 300, daysLate: 0 }),
 
     system('loan-104', at(-15, '18:00'), { type: 'HANDOVER_CONFIRMED', deposit: 500, defectNote: '' }),
-    system('loan-104', at(-11, '20:11'), { type: 'ITEM_RETURNED', deposit: 500 }),
+    system('loan-104', at(-11, '20:11'), { type: 'ITEM_RETURNED', deposit: 500, daysLate: 0 }),
 
     requestSent(byId('loan-105')),
     text('loan-105', at(-1, '21:31'), 'ondrej', 'Na víkend na Šumavu, vyzvedl bych v pátek večer.'),
@@ -342,6 +369,54 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
 
     requestSent(byId('loan-108')),
     system('loan-108', at(-4, '12:00'), { type: 'REQUEST_APPROVED' }),
+
+    system('loan-109', at(-24, '18:00'), { type: 'HANDOVER_CONFIRMED', deposit: 2000, defectNote: '' }),
+    text('loan-109', at(-21, '20:10'), 'ondrej', 'Projektor vracím, děkuji.'),
+    system('loan-109', at(-21, '20:40'), { type: 'PROBLEM_REPORTED', kind: 'DAMAGE', claimAmount: 800 }),
+    text('loan-109', at(-20, '07:15'), 'ondrej', 'S tím nesouhlasím, škrábanec tam byl už při převzetí.'),
+    system('loan-109', disputeAssignedAt, { type: 'DISPUTE_ASSIGNED', arbiterName: 'Martin Král' }),
+
+    system('loan-110', at(-4, '17:45'), { type: 'HANDOVER_CONFIRMED', deposit: 300, defectNote: '' }),
+    system('loan-110', at(0, '00:00'), { type: 'LOAN_OVERDUE' }),
+    text('loan-110', at(0, '08:30'), 'eva', 'Dobrý den, žebřík jste měl vrátit včera. Kdy se vám to hodí?'),
+  ];
+
+  /* Eva already rated Jana; Jana's view stays blind until she rates Eva too (UC8). */
+  const reviews: Review[] = [
+    {
+      id: 'review-seed-1', loanId: 'loan-103', authorId: 'eva', subjectId: 'jana', stars: 5,
+      comment: 'Jana vrátila žebřík čistý a přesně v domluvený čas. Kdykoli znovu.',
+      createdAt: at(-7, '19:00'), publishedAt: null,
+    },
+  ];
+
+  const disputes: Dispute[] = [
+    {
+      id: 'dispute-1', loanId: 'loan-109', buildingId: BUILDING_ID, ownerId: 'jan', borrowerId: 'ondrej',
+      kind: 'DAMAGE',
+      description:
+        'Na krytu objektivu je hluboký škrábanec a nefunguje jeden HDMI port. Při předání byl projektor bez vad.',
+      claimAmount: 800, deposit: 2000,
+      evidence: [
+        { imageUrl: null, caption: 'Škrábanec na krytu objektivu', stage: 'REPORT', addedById: 'jan', addedAt: at(-21, '20:40') },
+        { imageUrl: null, caption: 'Nefunkční HDMI port', stage: 'REPORT', addedById: 'jan', addedAt: at(-21, '20:40') },
+      ],
+      borrowerStatement: 'Škrábanec byl na krytu už při převzetí, jen nebyl vidět na fotce. HDMI fungovalo až do vrácení.',
+      status: 'IN_REVIEW_LOCAL', arbiterId: 'martin', assignedAt: disputeAssignedAt,
+      escalation: null, resolution: null, appealedResolution: null,
+      createdAt: at(-21, '20:40'), version: 1,
+    },
+  ];
+
+  const auditLog: AuditEntry[] = [
+    {
+      id: 'audit-seed-2', at: disputeAssignedAt, actorId: 'ondrej', buildingId: BUILDING_ID,
+      action: 'DISPUTE_ASSIGNED', disputeId: 'dispute-1',
+    },
+    {
+      id: 'audit-seed-1', at: at(-21, '20:40'), actorId: 'jan', buildingId: BUILDING_ID,
+      action: 'DISPUTE_OPENED', disputeId: 'dispute-1',
+    },
   ];
 
 
@@ -368,5 +443,5 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     },
   ];
 
-  return { buildings, users, categories, items, loans, locks, messages };
+  return { buildings, users, categories, items, loans, locks, messages, reviews, disputes, auditLog };
 }

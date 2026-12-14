@@ -4,15 +4,18 @@ interface TextFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  type?: 'text' | 'date' | 'time';
+  type?: 'text' | 'date' | 'time' | 'number';
   placeholder?: string;
-  /** Lower bound for date and time inputs. */
+  /** Bounds of date, time and number inputs. */
   min?: string;
+  max?: string;
+  step?: string;
   maxLength?: number;
   isRequired?: boolean;
 }
 
-export function TextField({ label, value, onChange, type = 'text', placeholder, min, maxLength, isRequired = false }: TextFieldProps) {
+export function TextField(props: TextFieldProps) {
+  const { label, value, onChange, type = 'text', placeholder, min, max, step, maxLength, isRequired = false } = props;
   const id = useId();
   return (
     <div className="min-w-0">
@@ -25,6 +28,8 @@ export function TextField({ label, value, onChange, type = 'text', placeholder, 
         value={value}
         placeholder={placeholder}
         min={min}
+        max={max}
+        step={step}
         maxLength={maxLength}
         required={isRequired}
         onChange={(event) => {

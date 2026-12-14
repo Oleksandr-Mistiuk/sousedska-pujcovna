@@ -3,6 +3,8 @@ import { AccessGuard } from './components/layout/AccessGuard.tsx';
 import { AppLayout } from './components/layout/AppLayout.tsx';
 import { HomeRedirect } from './components/layout/HomeRedirect.tsx';
 import { CatalogPage } from './pages/CatalogPage.tsx';
+import { DisputeDetailPage } from './pages/DisputeDetailPage.tsx';
+import { DisputesPage } from './pages/DisputesPage.tsx';
 import { EscalationsPage } from './pages/EscalationsPage.tsx';
 import { ItemDetailPage } from './pages/ItemDetailPage.tsx';
 import { LoanRequestsPage } from './pages/LoanRequestsPage.tsx';
@@ -27,8 +29,19 @@ export const router = createBrowserRouter([
         ],
       },
       {
+        // Local administrator of the building (UC10).
+        element: <AccessGuard audience="localAdmin" />,
+        children: [
+          { path: 'building/disputes', element: <DisputesPage /> },
+          { path: 'building/disputes/:disputeId', element: <DisputeDetailPage /> },
+        ],
+      },
+      {
         element: <AccessGuard audience="globalAdmin" />,
-        children: [{ path: 'admin/escalations', element: <EscalationsPage /> }],
+        children: [
+          { path: 'admin/escalations', element: <EscalationsPage /> },
+          { path: 'admin/escalations/:disputeId', element: <DisputeDetailPage /> },
+        ],
       },
       { path: '*', element: <NotFoundPage /> },
     ],

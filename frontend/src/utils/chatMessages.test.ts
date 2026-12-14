@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { describeSystemEvent, previewMessage } from './chatMessages.ts';
-import { formatCzk } from './format.ts';
+import { formatCzk, formatDayCount } from './format.ts';
 
 describe('chat texts', () => {
   it('describes the handover with the deposit and a recorded defect', () => {
@@ -9,6 +9,19 @@ describe('chat texts', () => {
     );
     expect(describeSystemEvent({ type: 'HANDOVER_CONFIRMED', deposit: 0, defectNote: 'škrábanec' })).toBe(
       'Předání proběhlo · zaznamenaná vada: škrábanec',
+    );
+  });
+
+  it('describes the return, a late one included', () => {
+    expect(describeSystemEvent({ type: 'ITEM_RETURNED', deposit: 300, daysLate: 0 })).toBe(
+      'Předmět vrácen · kauce vrácena v plné výši',
+    );
+    expect(describeSystemEvent({ type: 'ITEM_RETURNED', deposit: 0, daysLate: 2 })).toBe(`Předmět vrácen se zpožděním ${formatDayCount(2)}`);
+  });
+
+  it('describes the split of the deposit in a dispute', () => {
+    expect(describeSystemEvent({ type: 'DISPUTE_DECIDED', ownerAmount: 500, borrowerAmount: 1500, level: 'LOCAL' })).toBe(
+      `Rozhodnutí (správce domu): vlastníkovi ${formatCzk(500)}, vypůjčiteli ${formatCzk(1500)} · vyrovnání provedou sousedé`,
     );
   });
 

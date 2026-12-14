@@ -21,6 +21,12 @@ export type ApiErrorCode =
   | 'CONVERSATION_CLOSED'
   | 'INVALID_IMAGE'
   | 'IMAGE_TOO_LARGE'
+  /** The user already rated this loan (UC8). */
+  | 'ALREADY_RATED'
+  | 'RATING_WINDOW_CLOSED'
+  | 'APPEAL_WINDOW_CLOSED'
+  /** An administrator cannot arbitrate a dispute they take part in (UC10). */
+  | 'CONFLICT_OF_INTEREST'
   | 'UNKNOWN';
 
 export interface ApiErrorBody {

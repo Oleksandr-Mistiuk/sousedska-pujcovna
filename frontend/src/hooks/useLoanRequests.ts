@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { approveLoanRequest, getLoanRequestsOverview, rejectLoanRequest } from '../services/loanRequestService.ts';
-import type { LoanDecision, LoanRequest } from '../types/loan.ts';
+import type { ExtensionRequest, LoanDecision, LoanRequest } from '../types/loan.ts';
 import { getErrorMessage } from '../utils/errorMessages.ts';
 import { useAsyncData } from './useAsyncData.ts';
+import { useLoanActions } from './useLoanActions.ts';
 import { useSession } from './useSession.ts';
 import { useToast } from './useToast.ts';
 
-/** Owner's pending loan requests and the approve / reject actions (UC3). */
+/** Owner's pending loan requests and extension requests with their decisions (UC3, UC6). */
 export function useLoanRequests() {
   const overview = useAsyncData(getLoanRequestsOverview);
   const { refreshNavigationCounts } = useSession();
@@ -33,8 +34,16 @@ export function useLoanRequests() {
     }
   };
 
+  // Extension requests (UC6) share the life-cycle actions of a loan.
+  const loanActions = useLoanActions(() => {
+    overview.reload();
+  });
+
   return {
     overview: overview.data,
+    decidingExtensionLoanId: loanActions.pendingLoanId,
+    decideExtension: (request: ExtensionRequest, isApproved: boolean) =>
+      loanActions.decideExtension(request.loan, isApproved),
     error: overview.error,
     isLoading: overview.isLoading,
     processingLoanId,

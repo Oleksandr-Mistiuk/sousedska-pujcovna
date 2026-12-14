@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDialogResult } from '../../hooks/useDialogResult.ts';
 import { useImageAttachment } from '../../hooks/useImageAttachment.ts';
 import type { ActionResult, HandoverDetails } from '../../hooks/useLoanActions.ts';
 import type { LoanOverview } from '../../types/loan.ts';
@@ -31,7 +32,7 @@ export function HandoverDialog({ overview, isProcessing, onConfirm, onCancelLoan
   const [depositReceived, setDepositReceived] = useState(false);
   const [defectDescription, setDefectDescription] = useState('');
   /** Checklist validation or the server's refusal (e.g. the item is still lent). */
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError, handleResult } = useDialogResult(onClose);
   const photo = useImageAttachment();
   const isBusy = isProcessing || photo.isProcessing;
 
@@ -47,11 +48,6 @@ export function HandoverDialog({ overview, isProcessing, onConfirm, onCancelLoan
       defectDescription,
       defectPhotoUrl: photo.imageUrl,
     }));
-  };
-
-  const handleResult = (result: ActionResult) => {
-    if (result.ok) onClose();
-    else setError(result.message);
   };
 
   return (

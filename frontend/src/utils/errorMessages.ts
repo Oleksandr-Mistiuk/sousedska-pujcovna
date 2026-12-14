@@ -1,6 +1,8 @@
 import { ApiError } from '../services/apiError.ts';
 import type { ApiErrorCode } from '../types/api.ts';
+import { APPEAL_WINDOW_HOURS } from './disputePolicy.ts';
 import { QUIET_HOURS_END, QUIET_HOURS_START } from './handoverPolicy.ts';
+import { RATING_WINDOW_DAYS } from './ratingPolicy.ts';
 
 /** User-facing (Czech) messages for API error codes. */
 const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
@@ -25,6 +27,10 @@ const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   CONVERSATION_CLOSED: 'Výpůjčka je uzavřená, do konverzace už nelze psát.',
   INVALID_IMAGE: 'Soubor se nepodařilo načíst jako obrázek. Zvolte prosím fotografii.',
   IMAGE_TOO_LARGE: 'Fotografie je příliš velká ani po zmenšení. Zvolte prosím menší snímek.',
+  ALREADY_RATED: 'Tuto výpůjčku jste už ohodnotili. Hodnocení nelze měnit.',
+  RATING_WINDOW_CLOSED: `Lhůta pro hodnocení (${String(RATING_WINDOW_DAYS)} dní od vrácení) už uplynula.`,
+  APPEAL_WINDOW_CLOSED: `Lhůta pro odvolání (${String(APPEAL_WINDOW_HOURS)} h od rozhodnutí) už uplynula. Rozhodnutí je konečné.`,
+  CONFLICT_OF_INTEREST: 'Jste účastníkem tohoto sporu, a proto k němu nemáte přístup jako arbitr.',
   UNKNOWN: 'Něco se nepovedlo. Zkuste to prosím znovu.',
 };
 

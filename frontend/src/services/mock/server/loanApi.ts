@@ -5,6 +5,7 @@ import type {
   LoanStatus,
   LoanVersionInput,
   MyLoans,
+  ReturnConfirmationInput,
 } from '../../../types/loan.ts';
 import { todayIso } from '../../../utils/date.ts';
 import { MAX_PHOTO_CAPTION_LENGTH } from '../../../utils/uploadPolicy.ts';
@@ -14,17 +15,18 @@ import {
   ownedItemIds,
   requireResident,
   requireSide,
-  touchLoan,
+  touchRecord,
   type ParticipantLoan,
 } from './access.ts';
 import { runningLoan } from './availability.ts';
 import { newMessageMeta, recordSystemEvent, storeMessage } from './conversationLog.ts';
 import { requireImageDataUrl, requireText } from './inputValidation.ts';
-import { toLoanOverview } from './loanViews.ts';
+import { recordReturn } from './loanReturn.ts';
+import { requireLoanAction, toLoanOverview } from './loanViews.ts';
 import { conflict, invalidInput } from './serverErrors.ts';
 import { nowIso, state } from './serverState.ts';
 
-/* UC5 – handover of an approved loan, and the overview of the user's own loans. */
+/* UC5 – handover of an approved loan, UC7 – its return, and the overview of the user's own loans. */
 
 /** Loans that need attention come first (as in the prototype). */
 const STATUS_ORDER: Partial<Record<LoanStatus, number>> = {
@@ -76,7 +78,7 @@ export const loanApi = {
     if (loan.status !== 'PENDING' && loan.status !== 'APPROVED') {
       throw conflict('INVALID_STATE', 'Only a pending or approved loan can be cancelled');
     }
-    touchLoan(loan, { status: 'CANCELLED', depositStatus: 'VOIDED' });
+    touchRecord(loan, { status: 'CANCELLED', depositStatus: 'VOIDED' });
     recordSystemEvent(loan.id, { type: 'CANCELLED_BY_BORROWER' });
     return loan;
   },
@@ -96,7 +98,7 @@ export const loanApi = {
     const defectNote = requireText(input.defectDescription, MAX_PHOTO_CAPTION_LENGTH, false);
     const defectPhotoUrl = input.defectPhotoUrl === null ? null : requireImageDataUrl(input.defectPhotoUrl);
 
-    touchLoan(loan, {
+    touchRecord(loan, {
       status: 'ACTIVE',
       depositStatus: loan.deposit > 0 ? 'HELD' : 'NOT_REQUIRED',
       handedOverAt: nowIso(),
@@ -118,8 +120,31 @@ export const loanApi = {
   /** The handover did not happen – the loan is cancelled without any financial claims. */
   cancelHandover(loanId: string, input: LoanVersionInput): Loan {
     const { loan } = findApprovedLoanOfOwner(loanId, input);
-    touchLoan(loan, { status: 'CANCELLED', depositStatus: 'VOIDED' });
+    touchRecord(loan, { status: 'CANCELLED', depositStatus: 'VOIDED' });
     recordSystemEvent(loan.id, { type: 'HANDOVER_CANCELLED' });
+    return loan;
+  },
+
+  /**
+   * UC7 – the owner got the item back in order and returned the whole deposit; the loan ends.
+   * A problem found at the return goes through `reportProblem` instead (UC9).
+   */
+  confirmReturn(loanId: string, input: ReturnConfirmationInput): Loan {
+    const participant = findParticipantLoan(loanId);
+    requireSide(participant, 'OWNER');
+    const { loan } = participant;
+    assertVersion(loan, input.expectedVersion);
+    requireLoanAction(participant, 'CONFIRM_RETURN');
+    if (!input.conditionConfirmed) throw invalidInput('The condition of the item must be confirmed');
+    if (loan.deposit > 0 && !input.depositReturned) throw invalidInput('The deposit must be returned');
+
+    const { returnedAt, daysLate } = recordReturn(loan);
+    touchRecord(loan, {
+      status: 'RETURNED',
+      depositStatus: loan.deposit > 0 ? 'RETURNED' : 'NOT_REQUIRED',
+      returnedAt,
+    });
+    recordSystemEvent(loan.id, { type: 'ITEM_RETURNED', deposit: loan.deposit, daysLate });
     return loan;
   },
 };

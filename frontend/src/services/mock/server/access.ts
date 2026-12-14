@@ -18,8 +18,21 @@ export function currentUser(): User {
 }
 
 export function toSummary(user: User): UserSummary {
-  const { id, fullName, flatNumber, rating, completedLoans, onTimeReturnRate } = user;
-  return { id, fullName, flatNumber, rating, completedLoans, onTimeReturnRate };
+  const { id, fullName, flatNumber, rating, reviewCount, completedLoans, onTimeReturnRate } = user;
+  return { id, fullName, flatNumber, rating, reviewCount, completedLoans, onTimeReturnRate };
+}
+
+/** Local administrator of a building – arbitrates disputes there (UC10). */
+export function requireLocalAdmin(): Resident {
+  const resident = requireResident();
+  if (resident.role !== 'LOCAL_ADMIN') throw forbidden('Local administrators only');
+  return resident;
+}
+
+export function requireGlobalAdmin(): User {
+  const user = currentUser();
+  if (user.role !== 'GLOBAL_ADMIN') throw forbidden('Global administrator only');
+  return user;
 }
 
 /** Guard of every resident endpoint: newcomers and the global administrator are refused. */
@@ -68,19 +81,28 @@ export function requireSide(participant: ParticipantLoan, side: LoanSide): void 
   }
 }
 
+/** Record protected by optimistic versioning (a loan, a dispute). */
+export interface Versioned {
+  id: string;
+  version: number;
+}
+
 /**
  * Optimistic versioning: a change is accepted only when it is based on the current version.
- * Two tabs acting on the same loan cannot silently overwrite each other's decision.
+ * Two tabs acting on the same record cannot silently overwrite each other's decision.
  */
-export function assertVersion(loan: Loan, expectedVersion: number): void {
-  if (loan.version !== expectedVersion) {
-    throw conflict('STALE_VERSION', `Loan ${loan.id} changed (version ${String(loan.version)})`);
+export function assertVersion(record: Versioned, expectedVersion: number): void {
+  if (record.version !== expectedVersion) {
+    throw conflict('STALE_VERSION', `${record.id} changed (version ${String(record.version)})`);
   }
 }
 
-/** Every change of a loan goes through here, so the version always moves forward. */
-export function touchLoan(loan: Loan, changes: Partial<Omit<Loan, 'id' | 'version'>>): Loan {
-  Object.assign(loan, changes);
-  loan.version += 1;
-  return loan;
+/** Every change of a versioned record goes through here, so the version always moves forward. */
+export function touchRecord<TRecord extends Versioned>(
+  record: TRecord,
+  changes: Partial<Omit<TRecord, 'id' | 'version'>>,
+): TRecord {
+  Object.assign(record, changes);
+  record.version += 1;
+  return record;
 }

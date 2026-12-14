@@ -15,6 +15,13 @@ describe('route access', () => {
     expect(resolveAccess({ role: 'LOCAL_ADMIN', status: 'VERIFIED_RESIDENT' }, 'globalAdmin')).toBe('redirectHome');
   });
 
+  it('grants the building administration only to its local administrator', () => {
+    expect(resolveAccess({ role: 'LOCAL_ADMIN', status: 'VERIFIED_RESIDENT' }, 'localAdmin')).toBe('granted');
+    expect(resolveAccess({ role: 'RESIDENT', status: 'VERIFIED_RESIDENT' }, 'localAdmin')).toBe('redirectHome');
+    expect(resolveAccess({ role: 'GLOBAL_ADMIN', status: 'VERIFIED_RESIDENT' }, 'localAdmin')).toBe('redirectHome');
+    expect(resolveAccess({ role: 'RESIDENT', status: 'NEW' }, 'localAdmin')).toBe('verificationRequired');
+  });
+
   it('sends each role to its own home page', () => {
     expect(homePathFor({ role: 'GLOBAL_ADMIN' })).toBe('/admin/escalations');
     expect(homePathFor({ role: 'RESIDENT' })).toBe('/catalog');

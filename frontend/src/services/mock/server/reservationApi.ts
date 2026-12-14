@@ -102,6 +102,8 @@ export const reservationApi = {
       createdAt: nowIso(),
       decidedAt: null,
       handedOverAt: null,
+          returnedAt: null,
+          extension: null,
       version: 1,
     };
     state.db.loans.push(loan);
