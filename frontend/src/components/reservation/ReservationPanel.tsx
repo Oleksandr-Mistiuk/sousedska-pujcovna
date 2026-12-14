@@ -41,6 +41,9 @@ export function ReservationPanel({ entry, reservation }: ReservationPanelProps) 
           Termín {formatDateRange(submittedLoan)} čeká na schválení vlastníkem. O rozhodnutí vás budeme informovat.
         </Alert>
         <div className="flex flex-wrap gap-2">
+          <Link to={`/messages/${submittedLoan.id}`} className={buttonClassNames('primary')}>
+            Otevřít konverzaci
+          </Link>
           <Link to="/catalog" className={buttonClassNames('secondary')}>
             Zpět do katalogu
           </Link>

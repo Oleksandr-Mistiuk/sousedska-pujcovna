@@ -1,10 +1,13 @@
 import { ApiError } from '../services/apiError.ts';
 import type { ApiErrorCode } from '../types/api.ts';
+import { QUIET_HOURS_END, QUIET_HOURS_START } from './handoverPolicy.ts';
 
 /** User-facing (Czech) messages for API error codes. */
 const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   NOT_FOUND: 'Požadovaný záznam neexistuje nebo k němu nemáte přístup.',
   FORBIDDEN: 'K této akci nemáte oprávnění.',
+  ACCOUNT_NOT_VERIFIED: 'Tuto část aplikace mohou používat jen ověření sousedé.',
+  VALIDATION_FAILED: 'Zkontrolujte prosím zadané údaje.',
   ITEM_UNAVAILABLE: 'Předmět je momentálně pozastaven a nelze si jej rezervovat.',
   DATES_UNAVAILABLE: 'Vybraný termín už není volný. Kalendář byl aktualizován – zvolte prosím jiný termín.',
   DATES_TEMPORARILY_LOCKED:
@@ -13,7 +16,15 @@ const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   LOCK_EXPIRED:
     'Platnost dočasné rezervace vypršela a termín byl uvolněn pro ostatní sousedy. Vyberte prosím termín znovu.',
   LOAN_CONFLICT: 'Termín koliduje s jinou rezervací – nejprve se se zájemcem domluvte na úpravě termínu.',
-  INVALID_STATE: 'Žádost mezitím změnila stav. Seznam byl aktualizován.',
+  INVALID_STATE: 'Výpůjčka mezitím změnila stav. Údaje byly aktualizovány.',
+  STALE_VERSION:
+    'Výpůjčku mezitím změnil někdo jiný (třeba v jiném okně). Údaje byly aktualizovány – zkontrolujte je a akci případně zopakujte.',
+  ITEM_STILL_LENT: 'Předmět ještě nevrátil předchozí vypůjčitel. Předání bude možné až po jeho vrácení.',
+  QUIET_HOURS: `Podle pravidel domu předávání neprobíhá v době nočního klidu (${QUIET_HOURS_START}–${QUIET_HOURS_END}).`,
+  PROPOSAL_OUTDATED: 'Tento návrh předání už neplatí – mezitím byl nahrazen novějším nebo vyřízen.',
+  CONVERSATION_CLOSED: 'Výpůjčka je uzavřená, do konverzace už nelze psát.',
+  INVALID_IMAGE: 'Soubor se nepodařilo načíst jako obrázek. Zvolte prosím fotografii.',
+  IMAGE_TOO_LARGE: 'Fotografie je příliš velká ani po zmenšení. Zvolte prosím menší snímek.',
   UNKNOWN: 'Něco se nepovedlo. Zkuste to prosím znovu.',
 };
 

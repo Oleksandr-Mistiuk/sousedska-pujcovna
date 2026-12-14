@@ -9,11 +9,12 @@ import {
   switchDemoUser,
   type Session,
 } from '../services/sessionService.ts';
-import type { UserSummary } from '../types/user.ts';
+import type { NavigationCounts } from '../types/navigation.ts';
+import type { DemoUser } from '../types/user.ts';
 
 interface InitialSession {
   session: Session;
-  demoUsers: UserSummary[];
+  demoUsers: DemoUser[];
 }
 
 async function loadInitialSession(): Promise<InitialSession> {
@@ -21,7 +22,7 @@ async function loadInitialSession(): Promise<InitialSession> {
   return { session, demoUsers };
 }
 
-const EMPTY_COUNTS = { pendingLoanRequests: 0 };
+const EMPTY_COUNTS: NavigationCounts = { pendingLoanRequests: 0, awaitingHandover: 0 };
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const initial = useAsyncData(loadInitialSession);

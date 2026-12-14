@@ -141,3 +141,21 @@ export function monthRange(value: CalendarMonth): DateRange {
   const to = toIsoDate(new Date(value.year, value.month + 1, 0, 12));
   return { from, to };
 }
+
+const WEEKDAY_NAMES = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'] as const;
+
+/** "Pátek 4. 12. 2026" */
+export function formatDateWithWeekday(date: IsoDate): string {
+  const name = WEEKDAY_NAMES[parseIsoDate(date).getDay()] ?? '';
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${formatDate(date)}`;
+}
+
+/** "26. 11. 20:14" – time stamp of a chat message. */
+export function formatTimestamp(timestamp: string): string {
+  return `${formatShortDate(dateOfTimestamp(timestamp))} ${formatTime(timestamp)}`;
+}
+
+/** Whole days from `today` until `date` (0 = today, negative = in the past). */
+export function daysUntil(date: IsoDate, today: IsoDate): number {
+  return countDays({ from: today, to: date }) - 1;
+}

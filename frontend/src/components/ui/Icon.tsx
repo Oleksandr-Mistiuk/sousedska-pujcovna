@@ -1,4 +1,16 @@
-export type IconName = 'search' | 'inbox' | 'clock' | 'check' | 'close' | 'chevronLeft' | 'chevronRight' | 'arrowLeft';
+export type IconName =
+  | 'search'
+  | 'inbox'
+  | 'clock'
+  | 'check'
+  | 'close'
+  | 'chevronLeft'
+  | 'chevronRight'
+  | 'arrowLeft'
+  | 'swap'
+  | 'chat'
+  | 'scale'
+  | 'paperclip';
 
 const PATHS: Record<IconName, string> = {
   search: 'M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM20 20l-4-4',
@@ -9,6 +21,10 @@ const PATHS: Record<IconName, string> = {
   chevronLeft: 'M15 5l-7 7 7 7',
   chevronRight: 'M9 5l7 7-7 7',
   arrowLeft: 'M19 12H5M11 6l-6 6 6 6',
+  swap: 'M4 8h14l-3-3M20 16H6l3 3',
+  chat: 'M4 5h16v11H9l-5 4z',
+  scale: 'M12 4v16M8 20h8M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z',
+  paperclip: 'M20 11l-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7',
 };
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {

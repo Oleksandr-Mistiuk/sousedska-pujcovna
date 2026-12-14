@@ -17,23 +17,31 @@ The technical focus is **concurrency control** and **TTL locks** for reservation
 ### Frontend (`frontend/src`)
 - `components/ui` – reusable, presentational building blocks (Button, Badge, Card, Alert…). No data fetching.
   Shared class-name helpers live in non-component modules (e.g. `buttonStyles.ts`) because of Fast Refresh.
-- `components/layout` – page shell, sidebar, navigation, demo user switcher.
+- `components/layout` – page shell, sidebar, role-based navigation (`navigationEntries.ts`), demo user switcher and the
+  route guard `AccessGuard` (resident vs. global administrator screens; the server enforces the same rules).
 - `components/<domain>` – domain components composed from `ui`: `catalog/` (UC1), `reservation/` (UC2),
-  `requests/` (UC3). Add a new folder per domain instead of putting domain logic into `ui`.
+  `requests/` (UC3), `messages/` (UC4), `loans/` (UC5 and later loan life cycle). Add a new folder per domain
+  instead of putting domain logic into `ui`.
 - `pages` – one component per route; composes components and hooks. Routes are defined in `router.tsx`.
 - `hooks` – custom React hooks (state, data fetching via services). Context objects + `useXxx` accessors
   (`useSession`, `useToast`) live here; their providers live in `providers/`.
 - `providers` – React context providers (`SessionProvider`, `ToastProvider`).
 - `services` – all data access, one module per area (`catalogService`, `reservationService`,
-  `loanRequestService`, `sessionService`). Each function documents its future REST endpoint.
+  `loanRequestService`, `loanService`, `messageService`, `sessionService`; `imageService` downscales photos).
+  Each function documents its future REST endpoint.
   - `apiClient.ts` is the only place calling `fetch`; `apiError.ts` defines `ApiError` with a machine-readable code.
-  - `services/mock/` – temporary browser-side simulation of the backend (`mockServer.ts` enforces the same rules
-    and error codes as the real API, `mockData.ts` seeds data relative to today, `mockPersistence.ts` stores it in
-    localStorage so two tabs can act as two competing users). Components and hooks must never import from
-    `services/mock/` directly – only through the service modules, so switching to the real API touches services only.
+  - `services/mock/` – temporary browser-side simulation of the backend. `mockServer.ts` is a facade over one
+    module per API area in `mock/server/` (`*Api.ts`), which share `serverState.ts` (every request runs as one
+    serialised "transaction"), `access.ts` (guards, optimistic versioning via `assertVersion`/`touchLoan`),
+    `availability.ts` and `conversationLog.ts`. It enforces the same rules and error codes as the real API.
+    `mockData.ts` seeds data relative to today, `mockPersistence.ts` stores it in localStorage so two tabs can act as
+    two competing users. Each API module has a `*.test.ts` (Vitest, via `serverTestHarness.ts` with a frozen clock).
+    Components and hooks must never import from `services/mock/` directly – only through the service modules, so
+    switching to the real API touches services only.
 - `types` – shared TypeScript types (domain models, API error codes, feedback).
-- `utils` – pure helper functions (dates, Czech formatting and plurals) and the single source of user-facing
-  messages: `errorMessages.ts` (API error code → Czech text), `reservationMessages.ts`, `loanMessages.ts`.
+- `utils` – pure helper functions (dates, Czech formatting and plurals), rules shared by UI and server
+  (`*Policy.ts`, `access.ts`) and the single source of user-facing messages: `errorMessages.ts` (API error code →
+  Czech text), `reservationMessages.ts`, `loanMessages.ts`, `chatMessages.ts`, `userLabels.ts`.
 
 ### Backend (`backend/src`)
 - `config` – environment validation (`env.ts`, zod) and the shared Prisma client (`database.ts`).
@@ -70,7 +78,8 @@ The technical focus is **concurrency control** and **TTL locks** for reservation
    the client only counts down to the `expiresAt` it receives. A lock is released on cancel, on picking a new
    range, on leaving the page, on sign-out, or by expiry (e.g. when the user simply closes the tab).
 7. **Quality gate** – after every change, `npm run build` must pass in both `frontend/` and `backend/` with no errors.
-   In `frontend/` the build runs `tsc`, ESLint (`strictTypeChecked`, zero warnings allowed) and Vite.
+   In `frontend/` the build runs `tsc`, ESLint (`strictTypeChecked`, zero warnings allowed), the Vitest suite and Vite.
+   Every new rule of the mock server gets a test, including the concurrent case (two users or two tabs).
 8. **Tooling versions** – TypeScript is pinned to `~6.0` in both projects, because `typescript-eslint`
    does not support TypeScript 7 yet. Do not upgrade until it does.
 
@@ -83,7 +92,9 @@ cd backend && npm run prisma:migrate         # create/apply migrations
 cd frontend && npm run dev                   # UI on http://localhost:5173 (proxies /api)
 npm run build                                # in frontend/ or backend/
 cd frontend && npm run lint                  # ESLint only
+cd frontend && npm test                      # Vitest (mock server rules and pure helpers)
 ```
 
-The frontend currently runs on mock data (no backend needed). Use the demo user switcher in the top bar:
-Jana Nováková = borrower (UC1, UC2), Petr Dvořák = owner (UC3). „Obnovit data“ restores the seed data.
+The frontend currently runs on mock data (no backend needed). Use the demo user switcher in the top bar, one account
+per role: Tomáš Bílek = new neighbour, Jana Nováková = borrower, Petr Dvořák = owner, Martin Král = local
+administrator, Klára Benešová = global administrator. „Obnovit data“ restores the seed data.

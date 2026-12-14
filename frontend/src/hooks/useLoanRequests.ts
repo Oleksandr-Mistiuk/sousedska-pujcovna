@@ -17,10 +17,10 @@ export function useLoanRequests() {
     setProcessingLoanId(request.loan.id);
     try {
       if (decision === 'APPROVED') {
-        await approveLoanRequest(request.loan.id);
+        await approveLoanRequest(request.loan.id, { expectedVersion: request.loan.version });
         showToast(`Schváleno. ${request.borrower.fullName} dostává notifikaci a může si s vámi domluvit předání.`, 'success');
       } else {
-        await rejectLoanRequest(request.loan.id);
+        await rejectLoanRequest(request.loan.id, { expectedVersion: request.loan.version });
         showToast('Žádost zamítnuta, termín je opět volný.');
       }
     } catch (error: unknown) {

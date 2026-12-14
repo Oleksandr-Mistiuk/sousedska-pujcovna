@@ -1,22 +1,12 @@
 import { NavLink } from 'react-router';
 import { useSession } from '../../hooks/useSession.ts';
 import { classNames } from '../../utils/classNames.ts';
-import { Icon, type IconName } from '../ui/Icon.tsx';
-
-interface NavEntry {
-  to: string;
-  label: string;
-  icon: IconName;
-  count?: number;
-}
+import { Icon } from '../ui/Icon.tsx';
+import { buildNavigation } from './navigationEntries.ts';
 
 export function MainNav() {
-  const { navigationCounts } = useSession();
-
-  const entries: NavEntry[] = [
-    { to: '/catalog', label: 'Katalog', icon: 'search' },
-    { to: '/requests', label: 'Žádosti ke schválení', icon: 'inbox', count: navigationCounts.pendingLoanRequests },
-  ];
+  const { user, navigationCounts } = useSession();
+  const entries = buildNavigation(user, navigationCounts);
 
   return (
     <nav aria-label="Hlavní navigace" className="flex gap-1 overflow-x-auto md:flex-col md:gap-0.5">

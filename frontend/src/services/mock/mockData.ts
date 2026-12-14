@@ -2,7 +2,8 @@ import type { IsoDate, IsoDateTime } from '../../types/common.ts';
 import type { ReservationLock } from '../../types/availability.ts';
 import type { Category, Item } from '../../types/item.ts';
 import type { Loan } from '../../types/loan.ts';
-import type { Building, User } from '../../types/user.ts';
+import type { ChatMessage, SystemEvent } from '../../types/message.ts';
+import type { Building, DemoPersona, User } from '../../types/user.ts';
 import { addDays } from '../../utils/date.ts';
 
 export interface MockDatabase {
@@ -12,10 +13,20 @@ export interface MockDatabase {
   items: Item[];
   loans: Loan[];
   locks: ReservationLock[];
+  messages: ChatMessage[];
 }
 
-/** Users that can be selected in the demo user switcher. */
-export const DEMO_USER_IDS = ['jana', 'petr', 'martin'] as const;
+/** Accounts offered by the demo user switcher, one per role of the prototype. */
+export const DEMO_USERS: readonly { id: string; persona: DemoPersona }[] = [
+  { id: 'tomas', persona: 'NEW_NEIGHBOUR' },
+  { id: 'jana', persona: 'BORROWER' },
+  { id: 'petr', persona: 'OWNER' },
+  { id: 'martin', persona: 'LOCAL_ADMIN' },
+  { id: 'klara', persona: 'GLOBAL_ADMIN' },
+];
+
+/** Signed in when a tab opens for the first time. */
+export const DEFAULT_DEMO_USER_ID = 'jana';
 
 const BUILDING_ID = 'korunni-48';
 
@@ -25,7 +36,8 @@ const BUILDING_ID = 'korunni-48';
  */
 export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
   const day = (offset: number): IsoDate => addDays(today, offset);
-  const at = (offset: number, time: string): IsoDateTime => `${day(offset)}T${time}:00`;
+  /** Local time of a seed event, stored as a UTC ISO timestamp like every server time stamp. */
+  const at = (offset: number, time: string): IsoDateTime => new Date(`${day(offset)}T${time}:00`).toISOString();
 
   const categories: Category[] = [
     { id: 'tools', name: 'Nářadí', tone: 'tools' },
@@ -54,19 +66,33 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     flatNumber,
     buildingId: BUILDING_ID,
     status: 'VERIFIED_RESIDENT',
+    role: 'RESIDENT',
     rating,
     completedLoans,
     onTimeReturnRate,
+  });
+  const accountWithoutBuilding = (id: string, fullName: string, role: User['role'], status: User['status']): User => ({
+    id,
+    fullName,
+    flatNumber: '',
+    buildingId: null,
+    status,
+    role,
+    rating: null,
+    completedLoans: 0,
+    onTimeReturnRate: null,
   });
 
   const users: User[] = [
     resident('jana', 'Jana Nováková', '3.12', 4.8, 2, 100),
     resident('petr', 'Petr Dvořák', '2.04', 4.9, 7, 100),
-    resident('martin', 'Martin Král', '1.01', 4.7, 5, 96),
+    { ...resident('martin', 'Martin Král', '1.01', 4.7, 5, 96), role: 'LOCAL_ADMIN' },
     resident('eva', 'Eva Horáková', '4.07', 4.6, 4, 92),
     resident('hana', 'Hana Malá', '5.02', 5, 3, 100),
     resident('jan', 'Jan Svoboda', '3.05', 4.4, 6, 88),
     resident('ondrej', 'Ondřej Černý', '6.01', 4.1, 9, 78),
+    accountWithoutBuilding('tomas', 'Tomáš Bílek', 'RESIDENT', 'NEW'),
+    accountWithoutBuilding('klara', 'Klára Benešová', 'GLOBAL_ADMIN', 'VERIFIED_RESIDENT'),
   ];
 
   const baseItem = (): Pick<Item, 'buildingId' | 'imageUrl' | 'status' | 'ownerBlocks'> => ({
@@ -208,48 +234,116 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     },
   ];
 
+  const loan = (
+    fields: Pick<Loan, 'id' | 'itemId' | 'borrowerId' | 'status' | 'from' | 'to' | 'totalFee' | 'deposit' | 'depositStatus'> &
+      Partial<Pick<Loan, 'note' | 'decidedAt' | 'handedOverAt'>> & { createdAt: IsoDateTime },
+  ): Loan => ({ note: '', decidedAt: null, handedOverAt: null, version: 1, ...fields });
+
   const loans: Loan[] = [
-    {
+    loan({
       id: 'loan-101', itemId: 'tent-husky', borrowerId: 'jana', status: 'APPROVED',
       from: day(6), to: day(9), totalFee: 320, deposit: 1000, depositStatus: 'AWAITING',
       note: 'Na prodloužený víkend do Krkonoš.', createdAt: at(-3, '20:14'), decidedAt: at(-2, '07:41'),
-    },
-    {
+    }),
+    loan({
       id: 'loan-102', itemId: 'washer-karcher', borrowerId: 'jana', status: 'ACTIVE',
       from: day(-2), to: day(1), totalFee: 400, deposit: 1500, depositStatus: 'HELD',
-      note: '', createdAt: at(-5, '15:40'), decidedAt: at(-5, '16:02'),
-    },
-    {
+      createdAt: at(-5, '15:40'), decidedAt: at(-5, '16:02'), handedOverAt: at(-2, '19:06'),
+    }),
+    loan({
       id: 'loan-103', itemId: 'ladder-alu', borrowerId: 'jana', status: 'RETURNED',
       from: day(-9), to: day(-7), totalFee: 0, deposit: 300, depositStatus: 'RETURNED',
-      note: '', createdAt: at(-11, '09:12'), decidedAt: at(-11, '10:30'),
-    },
-    {
+      createdAt: at(-11, '09:12'), decidedAt: at(-11, '10:30'), handedOverAt: at(-9, '17:30'),
+    }),
+    loan({
       id: 'loan-104', itemId: 'drill-bosch', borrowerId: 'ondrej', status: 'RETURNED',
       from: day(-15), to: day(-11), totalFee: 250, deposit: 500, depositStatus: 'RETURNED',
-      note: '', createdAt: at(-17, '18:00'), decidedAt: at(-17, '19:20'),
-    },
-    {
+      createdAt: at(-17, '18:00'), decidedAt: at(-17, '19:20'), handedOverAt: at(-15, '18:00'),
+    }),
+    loan({
       id: 'loan-105', itemId: 'tent-husky', borrowerId: 'ondrej', status: 'PENDING',
       from: day(13), to: day(16), totalFee: 320, deposit: 1000, depositStatus: 'AWAITING',
-      note: 'Na víkend na Šumavu, vyzvedl bych v pátek večer.', createdAt: at(-1, '21:30'), decidedAt: null,
-    },
-    {
+      note: 'Na víkend na Šumavu, vyzvedl bych v pátek večer.', createdAt: at(-1, '21:30'),
+    }),
+    loan({
       id: 'loan-106', itemId: 'drill-bosch', borrowerId: 'hana', status: 'PENDING',
       from: day(4), to: day(5), totalFee: 100, deposit: 500, depositStatus: 'AWAITING',
-      note: 'Potřebuji pověsit poličky v dětském pokoji.', createdAt: at(0, '08:02'), decidedAt: null,
-    },
-    {
+      note: 'Potřebuji pověsit poličky v dětském pokoji.', createdAt: at(0, '08:02'),
+    }),
+    loan({
       id: 'loan-107', itemId: 'drill-bosch', borrowerId: 'jan', status: 'PENDING',
       from: day(5), to: day(6), totalFee: 100, deposit: 500, depositStatus: 'AWAITING',
-      note: 'Montáž kuchyňské linky, vrátím hned v neděli.', createdAt: at(0, '08:05'), decidedAt: null,
-    },
-    {
+      note: 'Montáž kuchyňské linky, vrátím hned v neděli.', createdAt: at(0, '08:05'),
+    }),
+    loan({
       id: 'loan-108', itemId: 'washer-karcher', borrowerId: 'hana', status: 'APPROVED',
       from: day(3), to: day(4), totalFee: 200, deposit: 1500, depositStatus: 'AWAITING',
-      note: '', createdAt: at(-4, '11:50'), decidedAt: at(-4, '12:00'),
-    },
+      createdAt: at(-4, '11:50'), decidedAt: at(-4, '12:00'),
+    }),
   ];
+
+  /* Conversations of the loans (UC4), based on the threads of the prototype. */
+  let messageSequence = 0;
+  const messageId = (): string => {
+    messageSequence += 1;
+    return `msg-seed-${String(messageSequence)}`;
+  };
+  const system = (loanId: string, createdAt: IsoDateTime, event: SystemEvent): ChatMessage => ({
+    kind: 'SYSTEM', id: messageId(), loanId, createdAt, event,
+  });
+  const text = (loanId: string, createdAt: IsoDateTime, authorId: string, body: string): ChatMessage => ({
+    kind: 'TEXT', id: messageId(), loanId, createdAt, authorId, text: body,
+  });
+  const requestSent = (target: Loan): ChatMessage =>
+    system(target.id, target.createdAt, { type: 'REQUEST_SENT', from: target.from, to: target.to });
+  const byId = (id: string): Loan => {
+    const found = loans.find((candidate) => candidate.id === id);
+    if (!found) throw new Error(`Unknown seed loan ${id}`);
+    return found;
+  };
+
+  const messages: ChatMessage[] = [
+    requestSent(byId('loan-101')),
+    text('loan-101', at(-3, '20:15'), 'jana', 'Dobrý den, ráda bych si půjčila stan na prodloužený víkend do Krkonoš.'),
+    system('loan-101', at(-2, '07:41'), { type: 'REQUEST_APPROVED' }),
+    text(
+      'loan-101', at(-2, '07:43'), 'petr',
+      'Dobrý den, stan je připravený i s kolíky a podložkou. Hodí se vám předání v předvečer odjezdu?',
+    ),
+    {
+      kind: 'HANDOVER_PROPOSAL', id: messageId(), loanId: 'loan-101', createdAt: at(-2, '07:44'), authorId: 'petr',
+      date: day(5), time: '18:30', place: 'Byt 2.04, 2. patro', status: 'PROPOSED',
+    },
+
+    system('loan-102', at(-5, '16:02'), { type: 'REQUEST_APPROVED' }),
+    {
+      kind: 'HANDOVER_PROPOSAL', id: messageId(), loanId: 'loan-102', createdAt: at(-5, '16:10'), authorId: 'jana',
+      date: day(-2), time: '19:00', place: 'Byt 1.01, přízemí', status: 'CONFIRMED',
+    },
+    system('loan-102', at(-5, '16:20'), { type: 'HANDOVER_AGREED', date: day(-2), time: '19:00', place: 'Byt 1.01, přízemí' }),
+    system('loan-102', at(-2, '19:06'), { type: 'HANDOVER_CONFIRMED', deposit: 1500, defectNote: '' }),
+    text('loan-102', at(-2, '19:10'), 'martin', 'Nezapomeňte prosím vrátit i nástavec na terasu.'),
+    text('loan-102', at(-2, '19:12'), 'jana', 'Jasně, při vrácení všechno přinesu.'),
+
+    system('loan-103', at(-9, '17:30'), { type: 'HANDOVER_CONFIRMED', deposit: 300, defectNote: '' }),
+    system('loan-103', at(-7, '18:05'), { type: 'ITEM_RETURNED', deposit: 300 }),
+
+    system('loan-104', at(-15, '18:00'), { type: 'HANDOVER_CONFIRMED', deposit: 500, defectNote: '' }),
+    system('loan-104', at(-11, '20:11'), { type: 'ITEM_RETURNED', deposit: 500 }),
+
+    requestSent(byId('loan-105')),
+    text('loan-105', at(-1, '21:31'), 'ondrej', 'Na víkend na Šumavu, vyzvedl bych v pátek večer.'),
+
+    requestSent(byId('loan-106')),
+    text('loan-106', at(0, '08:02'), 'hana', 'Potřebuji pověsit poličky v dětském pokoji.'),
+
+    requestSent(byId('loan-107')),
+    text('loan-107', at(0, '08:05'), 'jan', 'Montáž kuchyňské linky, vrátím hned v neděli.'),
+
+    requestSent(byId('loan-108')),
+    system('loan-108', at(-4, '12:00'), { type: 'REQUEST_APPROVED' }),
+  ];
+
 
   /** Another neighbour is in the middle of reserving the sewing machine (lock expires in 12 minutes). */
   const locks: ReservationLock[] = [
@@ -274,5 +368,5 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     },
   ];
 
-  return { buildings, users, categories, items, loans, locks };
+  return { buildings, users, categories, items, loans, locks, messages };
 }

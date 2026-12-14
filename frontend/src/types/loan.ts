@@ -1,5 +1,6 @@
 import type { DateRange, IsoDate, IsoDateTime } from './common.ts';
 import type { Item } from './item.ts';
+import type { HandoverProposalMessage } from './message.ts';
 import type { UserSummary } from './user.ts';
 
 export type LoanStatus =
@@ -28,6 +29,12 @@ export interface Loan {
   note: string;
   createdAt: IsoDateTime;
   decidedAt: IsoDateTime | null;
+  handedOverAt: IsoDateTime | null;
+  /**
+   * Optimistic-locking version, incremented by every change of the loan.
+   * Every state-changing request sends the version it was based on.
+   */
+  version: number;
 }
 
 export type ConflictKind = 'OWNER_BLOCK' | 'APPROVED_LOAN' | 'PENDING_LOAN';
@@ -65,4 +72,49 @@ export interface LoanRequestsOverview {
 export interface CreateLoanRequestInput {
   lockId: string;
   note: string;
+}
+
+/** Which side of the loan the current user is on. */
+export type LoanSide = 'BORROWER' | 'OWNER';
+
+/** Actions the server allows the current user to perform on a loan right now. */
+export type LoanAction =
+  /** Borrower withdraws a pending request or cancels an approved loan. */
+  | 'CANCEL'
+  /** Owner decides a pending request on the requests page (UC3). */
+  | 'REVIEW_REQUEST'
+  /** Owner confirms the handover, or records that it did not happen (UC5). */
+  | 'CONFIRM_HANDOVER'
+  | 'PROPOSE_HANDOVER'
+  | 'SEND_MESSAGE';
+
+/** Loan seen from the point of view of one participant. */
+export interface LoanOverview {
+  loan: Loan;
+  item: Item;
+  side: LoanSide;
+  /** The other participant: the owner for a borrower, the borrower for an owner. */
+  counterpart: UserSummary;
+  /** Latest handover both parties agreed on in the conversation (UC4). */
+  agreedHandover: HandoverProposalMessage | null;
+  actions: LoanAction[];
+}
+
+export interface MyLoans {
+  borrowed: LoanOverview[];
+  lent: LoanOverview[];
+}
+
+/** Precondition of every state-changing request on a loan (optimistic versioning). */
+export interface LoanVersionInput {
+  expectedVersion: number;
+}
+
+export interface HandoverConfirmationInput extends LoanVersionInput {
+  conditionChecked: boolean;
+  /** Must be `true` when the loan has a deposit. */
+  depositReceived: boolean;
+  /** Optional record of a minor defect present at handover. */
+  defectDescription: string;
+  defectPhotoUrl: string | null;
 }

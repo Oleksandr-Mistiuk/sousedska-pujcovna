@@ -1,16 +1,17 @@
 import type { NavigationCounts } from '../types/navigation.ts';
-import type { Building, User, UserSummary } from '../types/user.ts';
+import type { Building, DemoUser, User } from '../types/user.ts';
 import { mockServer } from './mock/mockServer.ts';
 import { mockRequest } from './mock/mockTransport.ts';
 
 /*
  * Session and demo authentication.
- * Until real authentication exists, the demo user switcher signs in as a seeded resident.
+ * Until real authentication exists, the demo user switcher signs in as one of the seeded accounts.
  */
 
 export interface Session {
   user: User;
-  building: Building;
+  /** `null` for the global administrator and for a newcomer without a building. */
+  building: Building | null;
 }
 
 /** API: GET /api/session */
@@ -19,7 +20,7 @@ export function getSession(): Promise<Session> {
 }
 
 /** API: GET /api/demo/users */
-export function listDemoUsers(): Promise<UserSummary[]> {
+export function listDemoUsers(): Promise<DemoUser[]> {
   return mockRequest(() => mockServer.listDemoUsers());
 }
 

@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import type { LoanRequest } from '../../types/loan.ts';
 import { countDays, formatDateRange } from '../../utils/date.ts';
 import { formatCzk, formatDayCount, formatDeposit } from '../../utils/format.ts';
@@ -6,6 +7,7 @@ import { Alert } from '../ui/Alert.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Badge } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
+import { buttonClassNames } from '../ui/buttonStyles.ts';
 import { Card } from '../ui/Card.tsx';
 import { ItemPicture } from '../ui/ItemPicture.tsx';
 import { SummaryList } from '../ui/SummaryList.tsx';
@@ -74,10 +76,13 @@ export function LoanRequestCard({ request, isProcessing, onApprove, onReject }: 
         <Button variant="danger" disabled={isProcessing} onClick={onReject}>
           Zamítnout
         </Button>
+        <Link to={`/messages/${loan.id}`} className={buttonClassNames('secondary')}>
+          Napsat zprávu
+        </Link>
       </div>
       {hasBlockingConflict && (
         <p className="mt-2 text-[13px] text-muted">
-          Termín koliduje – před schválením se se zájemcem domluvte na úpravě termínu, nebo žádost zamítněte.
+          Termín koliduje – před schválením se se zájemcem v chatu domluvte na úpravě termínu, nebo žádost zamítněte.
         </p>
       )}
     </Card>
