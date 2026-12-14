@@ -95,7 +95,7 @@ export interface LoanOverview {
   side: LoanSide;
   /** The other participant: the owner for a borrower, the borrower for an owner. */
   counterpart: UserSummary;
-  /** Latest handover both parties agreed on in the conversation (UC4). */
+  /** Handover still ahead that both parties agreed on (UC4): the pickup, or the return of a running loan. */
   agreedHandover: HandoverProposalMessage | null;
   actions: LoanAction[];
 }

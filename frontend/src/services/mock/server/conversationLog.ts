@@ -1,3 +1,4 @@
+import type { Loan } from '../../../types/loan.ts';
 import type { ChatMessage, HandoverProposalMessage, SystemEvent } from '../../../types/message.ts';
 import { nextId, nowIso, state } from './serverState.ts';
 
@@ -26,8 +27,14 @@ export function handoverProposalsOfLoan(loanId: string): HandoverProposalMessage
   return messagesOfLoan(loanId).filter((message) => message.kind === 'HANDOVER_PROPOSAL');
 }
 
-/** The most recently confirmed handover proposal. */
-export function agreedHandoverOf(loanId: string): HandoverProposalMessage | null {
-  const confirmed = handoverProposalsOfLoan(loanId).filter((proposal) => proposal.status === 'CONFIRMED');
+/**
+ * The handover still ahead that both parties agreed on: the pickup before the handover,
+ * the return afterwards (an agreement made before the pickup no longer applies).
+ */
+export function agreedHandoverOf(loan: Pick<Loan, 'id' | 'handedOverAt'>): HandoverProposalMessage | null {
+  const { handedOverAt } = loan;
+  const confirmed = handoverProposalsOfLoan(loan.id).filter(
+    (proposal) => proposal.status === 'CONFIRMED' && (handedOverAt === null || proposal.createdAt > handedOverAt),
+  );
   return confirmed.at(-1) ?? null;
 }

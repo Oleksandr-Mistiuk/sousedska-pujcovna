@@ -68,9 +68,9 @@ export function LoanCard({ overview, isProcessing, onCancel, onConfirmHandover }
             {describeReturnDeadline(loan.to, daysLeft)}
           </p>
         )}
-        {agreedHandover && agreedHandover.date >= today && (
+        {agreedHandover && (
           <p className="mt-2 text-sm">
-            Domluvené předání: <b>{formatDateWithWeekday(agreedHandover.date)}</b> v <b>{agreedHandover.time}</b> ·{' '}
+            {loan.status === 'APPROVED' ? 'Domluvené předání' : 'Domluvené vrácení'}: <b>{formatDateWithWeekday(agreedHandover.date)}</b> v <b>{agreedHandover.time}</b> ·{' '}
             {agreedHandover.place}
           </p>
         )}

@@ -37,7 +37,7 @@ export function toLoanOverview(loan: Loan, item: Item, side: LoanSide): LoanOver
     item,
     side,
     counterpart: toSummary(findUser(counterpartId)),
-    agreedHandover: agreedHandoverOf(loan.id),
+    agreedHandover: agreedHandoverOf(loan),
     actions: availableLoanActions(loan, side),
   };
 }

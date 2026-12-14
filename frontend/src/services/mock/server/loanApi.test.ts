@@ -45,6 +45,19 @@ describe('UC5 – handover and start of the loan', () => {
     expect(asUser('jana', (server) => server.getCatalogItem('tent-husky')).borrowedUntil).toBe(day(9));
   });
 
+  it('drops the agreed pickup from the overview once the item is handed over', () => {
+    const proposal = asUser('jana', (server) =>
+      server.proposeHandover('loan-101', { date: day(5), time: '18:00', place: 'Byt 2.04' }),
+    );
+    asUser('petr', (server) => server.confirmHandoverProposal('loan-101', proposal.id));
+    const before = asUser('jana', (server) => server.getMyLoans()).borrowed.find((o) => o.loan.id === 'loan-101');
+    expect(before?.agreedHandover?.id).toBe(proposal.id);
+
+    asUser('petr', (server) => server.confirmHandover('loan-101', CHECKED));
+    const after = asUser('jana', (server) => server.getMyLoans()).borrowed.find((o) => o.loan.id === 'loan-101');
+    expect(after?.agreedHandover).toBeNull();
+  });
+
   it('keeps a documented defect with its photo in the conversation', () => {
     asUser('petr', (server) =>
       server.confirmHandover('loan-101', {
