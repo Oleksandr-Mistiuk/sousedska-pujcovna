@@ -35,7 +35,7 @@ export function evaluateCandidacy(facts: CandidateFacts): CandidacyCriterion[] {
   ];
 }
 
-export function candidacyReviewDeadline(candidacy: Pick<AdminCandidacy, 'createdAt'>): IsoDateTime {
+function candidacyReviewDeadline(candidacy: Pick<AdminCandidacy, 'createdAt'>): IsoDateTime {
   return addHours(candidacy.createdAt, CANDIDACY_REVIEW_DAYS * 24);
 }
 

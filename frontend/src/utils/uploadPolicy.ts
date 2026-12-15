@@ -10,7 +10,3 @@ export const MAX_IMAGE_DIMENSION_PX = 1024;
 export const MAX_IMAGE_DATA_URL_LENGTH = 400_000;
 
 export const MAX_PHOTO_CAPTION_LENGTH = 160;
-
-export function isAcceptableImageDataUrl(value: string): boolean {
-  return value.startsWith('data:image/') && value.length <= MAX_IMAGE_DATA_URL_LENGTH;
-}

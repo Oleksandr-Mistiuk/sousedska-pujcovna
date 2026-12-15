@@ -2,7 +2,7 @@ import type { DemoPersona, DemoUser, User, UserStatus } from '../types/user.ts';
 
 /** Czech labels of accounts, roles and the demo personas. */
 
-export const USER_STATUS_LABELS: Record<UserStatus, string> = {
+const USER_STATUS_LABELS: Record<UserStatus, string> = {
   NEW: 'Neregistrovaný',
   PENDING_APPROVAL: 'Čeká na ověření',
   VERIFIED_RESIDENT: 'Ověřený soused',

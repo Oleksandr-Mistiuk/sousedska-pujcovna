@@ -22,7 +22,7 @@ const CONVERSATION_OPEN_STATUSES: readonly LoanStatus[] = [
 const HANDOVER_PLANNING_STATUSES: readonly LoanStatus[] = ['APPROVED', 'ACTIVE', 'OVERDUE'];
 
 /** Loan states in which the borrower holds the item. */
-export function isRunning(loan: Loan): boolean {
+function isRunning(loan: Loan): boolean {
   return loan.status === 'ACTIVE' || loan.status === 'OVERDUE';
 }
 

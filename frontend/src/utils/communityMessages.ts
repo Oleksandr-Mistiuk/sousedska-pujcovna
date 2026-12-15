@@ -1,9 +1,4 @@
-import type {
-  CandidacyCriterion,
-  CandidacyStatus,
-  GlobalReviewReason,
-  MembershipStatus,
-} from '../types/community.ts';
+import type { CandidacyCriterion, GlobalReviewReason } from '../types/community.ts';
 import { CANDIDACY_REVIEW_DAYS, MAX_LOCAL_ADMINS, MIN_COMPLETED_LOANS_FOR_ADMIN, MIN_RATING_FOR_ADMIN } from './adminPolicy.ts';
 import type { ErrorMessageOverrides } from './errorMessages.ts';
 import { formatRating } from './format.ts';
@@ -21,19 +16,6 @@ export const REGISTRATION_FIELD_ERRORS: Record<RegistrationField, string> = {
   flatNumber: 'Vyberte číslo bytu.',
 };
 
-export const MEMBERSHIP_STATUS_LABELS: Record<MembershipStatus, string> = {
-  PENDING: 'Čeká na schválení',
-  APPROVED: 'Ověřeno',
-  REJECTED: 'Zamítnuto',
-};
-
-export const CANDIDACY_STATUS_LABELS: Record<CandidacyStatus, string> = {
-  PENDING: 'Čeká na rozhodnutí',
-  APPROVED: 'Schváleno',
-  REJECTED: 'Zamítnuto',
-  CANCELLED: 'Zrušeno',
-};
-
 export const GLOBAL_REVIEW_REASON_TEXTS: Record<GlobalReviewReason, string> = {
   NO_LOCAL_ADMIN: 'Dům nemá lokálního správce',
   LOCAL_ADMIN_INACTIVE: `Správce nerozhodl do ${String(CANDIDACY_REVIEW_DAYS)} dnů`,
@@ -48,7 +30,7 @@ export function describeCriterion(criterion: CandidacyCriterion): string {
     case 'COMPLETED_LOANS':
       return `Alespoň ${String(MIN_COMPLETED_LOANS_FOR_ADMIN)} dokončené výpůjčky (máte ${String(actual ?? 0)})`;
     case 'RATING':
-      return `Průměrné hodnocení alespoň ${formatRating(MIN_RATING_FOR_ADMIN)} (máte ${actual === null ? '–' : formatRating(actual)})`;
+      return `Průměrné hodnocení alespoň ${formatRating(MIN_RATING_FOR_ADMIN)} (${actual === null ? 'zatím nemáte žádné' : `máte ${formatRating(actual)}`})`;
     case 'NO_LOST_DISPUTES':
       return actual ? `Žádný spor rozhodnutý ve váš neprospěch (máte ${String(actual)})` : 'Žádný spor rozhodnutý ve váš neprospěch';
     case 'ADMIN_CAPACITY':
@@ -58,12 +40,12 @@ export function describeCriterion(criterion: CandidacyCriterion): string {
 
 export const communityToasts = {
   membershipApproved: (name: string) => `${name} je ověřeným sousedem a má přístup ke katalogu.`,
-  membershipRejected: (name: string) => `Žádost (${name}) zamítnuta. Soused uvidí důvod a může požádat znovu.`,
+  membershipRejected: (name: string) => `${name}: žádost zamítnuta. Soused uvidí důvod a může požádat znovu.`,
   inviteCodeRegenerated: 'Nový domovní kód platí. Starý kód už ověření neumožní – vyměňte ho i na nástěnce.',
   nominated: (name: string) => `${name} dostal(a) výzvu k přijetí role správce.`,
-  deactivated: (name: string) => `Účet (${name}) deaktivován, nabídky pozastaveny.`,
+  deactivated: (name: string) => `${name}: účet deaktivován, nabídky pozastaveny.`,
   candidacyApproved: (name: string) => `${name} je novým lokálním správcem domu.`,
-  candidacyRejected: (name: string) => `Kandidatura (${name}) zamítnuta.`,
+  candidacyRejected: (name: string) => `${name}: kandidatura zamítnuta.`,
   candidacySubmitted: 'Kandidatura odeslána. Rozhodne o ní stávající správce domu.',
   nominationAccepted: 'Jste lokálním správcem domu. Správa domu je v levém menu.',
   nominationDeclined: 'Jmenování jste odmítli.',

@@ -1,7 +1,7 @@
 import type { CandidacyEntry } from '../../types/community.ts';
 import { GLOBAL_REVIEW_REASON_TEXTS } from '../../utils/communityMessages.ts';
 import { dateOfTimestamp, formatDate } from '../../utils/date.ts';
-import { formatRating } from '../../utils/format.ts';
+import { formatLoanCount, formatRating } from '../../utils/format.ts';
 import { Badge } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 
@@ -32,7 +32,7 @@ export function CandidacyList(props: CandidacyListProps) {
             </div>
             <p className="text-[14px] text-muted">
               {showBuilding ? `${buildingName}, byt ${candidate.flatNumber}` : `Byt ${candidate.flatNumber}`} · ★{' '}
-              {candidate.rating === null ? '–' : formatRating(candidate.rating)} · {candidate.completedLoans} výpůjček ·
+              {candidate.rating === null ? '–' : formatRating(candidate.rating)} · {formatLoanCount(candidate.completedLoans)} ·
               podáno {formatDate(dateOfTimestamp(candidacy.createdAt))}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">

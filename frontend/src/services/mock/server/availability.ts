@@ -14,7 +14,7 @@ const CALENDAR_BLOCKING_STATUSES: readonly LoanStatus[] = ['PENDING', 'APPROVED'
 /** Loan states that are compared against a request during approval. */
 const APPROVAL_RELEVANT_STATUSES: readonly LoanStatus[] = ['PENDING', 'APPROVED', 'ACTIVE', 'OVERDUE'];
 /** Loan states in which the borrower physically holds the item. */
-export const RUNNING_STATUSES: readonly LoanStatus[] = ['ACTIVE', 'OVERDUE'];
+const RUNNING_STATUSES: readonly LoanStatus[] = ['ACTIVE', 'OVERDUE'];
 
 /** Drops expired locks (lazy TTL expiry) and returns the valid ones. */
 export function activeLocks(): ReservationLock[] {

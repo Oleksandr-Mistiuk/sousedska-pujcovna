@@ -50,7 +50,7 @@ export function categoriesOf(buildingId: string): StoredCategory[] {
 }
 
 /** Public part of a category that an item keeps. */
-export function toCategory({ id, name, tone }: StoredCategory): Category {
+function toCategory({ id, name, tone }: StoredCategory): Category {
   return { id, name, tone };
 }
 

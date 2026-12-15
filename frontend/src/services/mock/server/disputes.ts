@@ -54,7 +54,7 @@ export function appealDeadlineOf(dispute: Dispute): string | null {
   return addHours(resolution.decidedAt, APPEAL_WINDOW_HOURS);
 }
 
-export function disputeActionsFor(dispute: Dispute, userId: string): DisputeAction[] {
+function disputeActionsFor(dispute: Dispute, userId: string): DisputeAction[] {
   const actions: DisputeAction[] = [];
   if (dispute.status === 'OPEN') {
     if (dispute.borrowerId === userId) actions.push('ACCEPT_CLAIM');

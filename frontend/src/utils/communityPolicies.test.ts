@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateCandidacy, globalReviewReasonOf, MAX_LOCAL_ADMINS } from './adminPolicy.ts';
+import { describeCriterion } from './communityMessages.ts';
 import { isValidBlockValue, isValidIpv4Range, normalizeBlockValue } from './platformPolicy.ts';
 import { findRegistrationIssues, flatNumbersOf, isValidEmail, normalizeInviteCode } from './registrationPolicy.ts';
 
@@ -70,5 +71,14 @@ describe('platform policy', () => {
     expect(normalizeBlockValue('EMAIL', ' Spam@Example.CZ ')).toBe('spam@example.cz');
     expect(isValidBlockValue('EMAIL', 'spam@example.cz')).toBe(true);
     expect(isValidBlockValue('IP_RANGE', 'spam@example.cz')).toBe(false);
+  });
+});
+
+describe('candidacy criteria texts', () => {
+  it('says plainly when the neighbour has no rating yet', () => {
+    expect(describeCriterion({ kind: 'RATING', isMet: false, actual: null })).toBe(
+      'Průměrné hodnocení alespoň 4,5 (zatím nemáte žádné)',
+    );
+    expect(describeCriterion({ kind: 'RATING', isMet: true, actual: 4.8 })).toBe('Průměrné hodnocení alespoň 4,5 (máte 4,8)');
   });
 });

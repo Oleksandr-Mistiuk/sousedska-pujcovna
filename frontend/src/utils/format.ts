@@ -44,6 +44,10 @@ export function normalizeForComparison(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
+export function formatLoanCount(count: number): string {
+  return `${String(count)} ${pluralize(count, 'výpůjčka', 'výpůjčky', 'výpůjček')}`;
+}
+
 export function formatOfferCount(count: number): string {
   return `${String(count)} ${pluralize(count, 'nabídka', 'nabídky', 'nabídek')}`;
 }

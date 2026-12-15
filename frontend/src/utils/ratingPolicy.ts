@@ -6,7 +6,7 @@ import { addDays } from './date.ts';
 /** Days after the return during which both parties can rate each other. */
 export const RATING_WINDOW_DAYS = 14;
 
-export const MIN_STARS = 1;
+const MIN_STARS = 1;
 export const MAX_STARS = 5;
 export const MAX_REVIEW_LENGTH = 500;
 

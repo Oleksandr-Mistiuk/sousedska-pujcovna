@@ -16,7 +16,7 @@ export function reviewsOfLoan(loanId: string): Review[] {
 }
 
 /** Last day of the rating window, \`null\` while the loan has not ended yet. */
-export function ratingDeadlineOf(loan: Loan): IsoDate | null {
+function ratingDeadlineOf(loan: Loan): IsoDate | null {
   if (!RATED_STATUSES.includes(loan.status) || loan.returnedAt === null) return null;
   return ratingDeadline(dateOfTimestamp(loan.returnedAt));
 }

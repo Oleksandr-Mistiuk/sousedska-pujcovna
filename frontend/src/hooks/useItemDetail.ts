@@ -5,10 +5,10 @@ import { compareMonths, monthOf, monthRange, shiftMonth, todayIso } from '../uti
 import { useAsyncData } from './useAsyncData.ts';
 
 /** Number of months (including the current one) a neighbour can book ahead. */
-export const BOOKING_WINDOW_MONTHS = 4;
+const BOOKING_WINDOW_MONTHS = 4;
 
 /** Whole booking window, so a selection can span several calendar months. */
-export function bookingWindow() {
+function bookingWindow() {
   const firstMonth = monthOf(todayIso());
   const lastMonth = shiftMonth(firstMonth, BOOKING_WINDOW_MONTHS - 1);
   return { firstMonth, lastMonth, range: { from: monthRange(firstMonth).from, to: monthRange(lastMonth).to } };

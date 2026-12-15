@@ -61,7 +61,7 @@ export const loanToasts = {
 } as const;
 
 /** Why a day cannot be chosen as the new return date (UC6). */
-export const EXTENSION_BLOCK_LABELS: Record<ExtensionBlock, string> = {
+const EXTENSION_BLOCK_LABELS: Record<ExtensionBlock, string> = {
   OWNER_BLOCK: 'vlastní použití majitele',
   BOOKED: 'obsazeno jiným zájemcem',
   TEMPORARILY_LOCKED: 'právě si ho rezervuje jiný soused',
