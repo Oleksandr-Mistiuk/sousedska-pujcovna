@@ -2,17 +2,24 @@ import type { IsoDate, IsoDateTime } from '../../types/common.ts';
 import type { AuditEntry } from '../../types/audit.ts';
 import type { ReservationLock } from '../../types/availability.ts';
 import type { Dispute } from '../../types/dispute.ts';
-import type { Category, Item } from '../../types/item.ts';
+import type { HouseRules } from '../../types/houseRules.ts';
+import type { BuildingCategory, Category, Item } from '../../types/item.ts';
 import type { Loan } from '../../types/loan.ts';
 import type { ChatMessage, SystemEvent } from '../../types/message.ts';
 import type { Review } from '../../types/review.ts';
 import type { Building, DemoPersona, User } from '../../types/user.ts';
 import { addDays } from '../../utils/date.ts';
 
+/** A category belongs to one building; items keep a copy of its public part (`Category`). */
+export interface StoredCategory extends BuildingCategory {
+  buildingId: string;
+}
+
 export interface MockDatabase {
   buildings: Building[];
+  houseRules: HouseRules[];
   users: User[];
-  categories: Category[];
+  categories: StoredCategory[];
   items: Item[];
   loans: Loan[];
   locks: ReservationLock[];
@@ -45,19 +52,41 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
   /** Local time of a seed event, stored as a UTC ISO timestamp like every server time stamp. */
   const at = (offset: number, time: string): IsoDateTime => new Date(`${day(offset)}T${time}:00`).toISOString();
 
-  const categories: Category[] = [
-    { id: 'tools', name: 'Nářadí', tone: 'tools' },
-    { id: 'garden', name: 'Zahrada', tone: 'garden' },
-    { id: 'household', name: 'Domácnost', tone: 'household' },
-    { id: 'kids', name: 'Děti', tone: 'kids' },
-    { id: 'outdoor', name: 'Sport a outdoor', tone: 'outdoor' },
-    { id: 'other', name: 'Ostatní', tone: 'other' },
+  const storedCategory = (id: string, name: string, tone: Category['tone'], recommendedMaxDeposit: number): StoredCategory => ({
+    id, name, tone, recommendedMaxDeposit, buildingId: BUILDING_ID,
+  });
+  const categories: StoredCategory[] = [
+    storedCategory('tools', 'Nářadí', 'tools', 3000),
+    storedCategory('garden', 'Zahrada', 'garden', 2000),
+    storedCategory('household', 'Domácnost', 'household', 3000),
+    storedCategory('kids', 'Děti', 'kids', 1500),
+    storedCategory('outdoor', 'Sport a outdoor', 'outdoor', 3000),
+    storedCategory('other', 'Ostatní', 'other', 5000),
   ];
   const category = (id: string): Category => {
     const found = categories.find((candidate) => candidate.id === id);
     if (!found) throw new Error(`Unknown seed category ${id}`);
-    return found;
+    return { id: found.id, name: found.name, tone: found.tone };
   };
+
+  const houseRules: HouseRules[] = [
+    {
+      id: `rules-${BUILDING_ID}`,
+      buildingId: BUILDING_ID,
+      text: [
+        '1. Předmět vracejte v dohodnutém termínu. O prodloužení žádejte včas přes aplikaci.',
+        '2. Při předání i vrácení společně zkontrolujte stav a případnou vadu vyfoťte.',
+        '3. Hodnocení je zaslepené – zobrazí se, až ohodnotí obě strany.',
+        '4. Při sporu je rozhodnutí správce domu o rozdělení kauce závazné.',
+        '5. Předávání neprobíhá v době nočního klidu (22:00–7:00).',
+      ].join('\n'),
+      maxLoanDays: 14,
+      maxDeposit: 5000,
+      publishedAt: at(-30, '19:00'),
+      publishedById: 'martin',
+      version: 1,
+    },
+  ];
 
   const resident = (
     id: string,
@@ -104,11 +133,13 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     accountWithoutBuilding('klara', 'Klára Benešová', 'GLOBAL_ADMIN', 'VERIFIED_RESIDENT'),
   ];
 
-  const baseItem = (): Pick<Item, 'buildingId' | 'imageUrl' | 'status' | 'ownerBlocks'> => ({
+  const baseItem = (): Pick<Item, 'buildingId' | 'imageUrl' | 'status' | 'ownerBlocks' | 'moderation' | 'version'> => ({
     buildingId: BUILDING_ID,
     imageUrl: null,
     status: 'ACTIVE',
     ownerBlocks: [],
+    moderation: null,
+    version: 1,
   });
   const items: Item[] = [
     {
@@ -152,7 +183,7 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
       maxLoanDays: 14,
       pickupLocation: 'Byt 2.04, 2. patro',
       createdAt: day(-40),
-      ownerBlocks: [{ from: day(14), to: day(15) }],
+      ownerBlocks: [{ id: 'block-seed-1', from: day(14), to: day(15) }],
       description:
         'Dvouplášťový stan s předsíní, vodní sloupec 5 000 mm. Kolíky, podložka a opravná sada jsou v obalu.',
     },
@@ -240,6 +271,22 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
       status: 'PAUSED',
       createdAt: day(-142),
       description: 'Pila 1 200 W s vodicí lištou. Momentálně v servisu kvůli výměně kotouče.',
+    },
+    /* Petr started an offer but has not finished it yet (UC11 – a private draft). */
+    {
+      ...baseItem(),
+      id: 'grinder-draft',
+      title: 'Úhlová bruska',
+      category: category('tools'),
+      illustration: 'box',
+      ownerId: 'petr',
+      dailyFee: 0,
+      deposit: 0,
+      maxLoanDays: 7,
+      pickupLocation: '',
+      status: 'DRAFT',
+      createdAt: day(-2),
+      description: '',
     },
   ];
 
@@ -443,5 +490,5 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     },
   ];
 
-  return { buildings, users, categories, items, loans, locks, messages, reviews, disputes, auditLog };
+  return { buildings, houseRules, users, categories, items, loans, locks, messages, reviews, disputes, auditLog };
 }

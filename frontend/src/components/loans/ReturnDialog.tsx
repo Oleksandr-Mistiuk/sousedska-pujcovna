@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useDialogResult } from '../../hooks/useDialogResult.ts';
-import type { ActionResult, ReturnDetails } from '../../hooks/useLoanActions.ts';
+import type { ReturnDetails } from '../../hooks/useLoanActions.ts';
+import type { ActionResult } from '../../types/feedback.ts';
 import type { LoanOverview } from '../../types/loan.ts';
 import { formatCzk } from '../../utils/format.ts';
 import { returnChecklistError } from '../../utils/loanMessages.ts';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ActionResult } from './useLoanActions.ts';
+import type { ActionResult } from '../types/feedback.ts';
 
 /**
  * Outcome handling of a modal form: success closes the dialog (or moves on), a failure (validation or

@@ -38,3 +38,12 @@ export function initials(fullName: string): string {
 export function capitalize(text: string): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
+
+/** Removes diacritics, case and extra spaces, so "Nářadí " and "naradi" compare as equal. */
+export function normalizeForComparison(text: string): string {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
+export function formatOfferCount(count: number): string {
+  return `${String(count)} ${pluralize(count, 'nabídka', 'nabídky', 'nabídek')}`;
+}

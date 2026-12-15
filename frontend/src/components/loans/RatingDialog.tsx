@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDialogResult } from '../../hooks/useDialogResult.ts';
-import type { ActionResult } from '../../hooks/useLoanActions.ts';
+import type { ActionResult } from '../../types/feedback.ts';
 import type { LoanOverview } from '../../types/loan.ts';
 import type { ReviewInput } from '../../types/review.ts';
 import { MAX_REVIEW_LENGTH, MAX_STARS } from '../../utils/ratingPolicy.ts';
@@ -40,7 +40,7 @@ export function RatingDialog({ overview, isProcessing, onSubmit, onClose }: Rati
       <StarRatingInput label="Počet hvězdiček" value={stars} max={MAX_STARS} onChange={setStars} />
       <TextAreaField
         label="Komentář"
-        hint="(nepovinné)"
+        labelNote="(nepovinné)"
         placeholder="Průběh předání, komunikace, stav věci"
         value={comment}
         maxLength={MAX_REVIEW_LENGTH}

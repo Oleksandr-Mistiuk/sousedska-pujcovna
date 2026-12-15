@@ -55,7 +55,7 @@ export function ReservationRequestForm(props: ReservationRequestFormProps) {
       <div className="mt-3">
         <TextAreaField
           label="Zpráva pro vlastníka"
-          hint="(nepovinné)"
+          labelNote="(nepovinné)"
           placeholder="Účel výpůjčky, navrhovaný čas vyzvednutí…"
           value={note}
           onChange={setNote}

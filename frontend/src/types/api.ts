@@ -27,6 +27,13 @@ export type ApiErrorCode =
   | 'APPEAL_WINDOW_CLOSED'
   /** An administrator cannot arbitrate a dispute they take part in (UC10). */
   | 'CONFLICT_OF_INTEREST'
+  /** The offer's deposit or loan length is above the limits of the house rules (UC11–UC13). */
+  | 'HOUSE_RULES_EXCEEDED'
+  /** The chosen category was deleted meanwhile (UC11, UC13). */
+  | 'CATEGORY_REMOVED'
+  | 'CATEGORY_EXISTS'
+  /** A category with offers cannot be deleted (UC13). */
+  | 'CATEGORY_NOT_EMPTY'
   | 'UNKNOWN';
 
 export interface ApiErrorBody {

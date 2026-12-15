@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   acceptClaim,
   appealDecision,
@@ -19,18 +18,13 @@ import type { Dispute, ProblemReportInput } from '../types/dispute.ts';
 import type { HandoverConfirmationInput, Loan, ReturnConfirmationInput } from '../types/loan.ts';
 import type { ReviewInput } from '../types/review.ts';
 import { disputeToasts } from '../utils/disputeMessages.ts';
-import { getErrorMessage } from '../utils/errorMessages.ts';
 import { loanToasts } from '../utils/loanMessages.ts';
-import { useSession } from './useSession.ts';
-import { useToast } from './useToast.ts';
+import { useActionRunner } from './useActionRunner.ts';
 
 /** What the owner records at the handover; the loan version is added from the loan itself. */
 export type HandoverDetails = Omit<HandoverConfirmationInput, 'expectedVersion'>;
 export type ReturnDetails = Omit<ReturnConfirmationInput, 'expectedVersion'>;
 export type ProblemDetails = Omit<ProblemReportInput, 'expectedVersion'>;
-
-/** Outcome of an action started from a dialog, which shows a failure inline. */
-export type ActionResult = { ok: true } | { ok: false; message: string };
 
 /**
  * State-changing actions on a loan and its dispute (UC5–UC9).
@@ -40,32 +34,7 @@ export type ActionResult = { ok: true } | { ok: false; message: string };
  * because a toast would be hidden behind the dialog's backdrop.
  */
 export function useLoanActions(onChanged: () => void) {
-  const { refreshNavigationCounts } = useSession();
-  const { showToast } = useToast();
-  const [pendingLoanId, setPendingLoanId] = useState<string | null>(null);
-
-  const run = async <TResult>(
-    loanId: string,
-    request: () => Promise<TResult>,
-    successMessage: string | ((result: TResult) => string),
-  ): Promise<ActionResult> => {
-    setPendingLoanId(loanId);
-    try {
-      const result = await request();
-      showToast(typeof successMessage === 'string' ? successMessage : successMessage(result), 'success');
-      return { ok: true };
-    } catch (error: unknown) {
-      return { ok: false, message: getErrorMessage(error) };
-    } finally {
-      setPendingLoanId(null);
-      onChanged();
-      refreshNavigationCounts();
-    }
-  };
-
-  const reportFailure = (result: ActionResult) => {
-    if (!result.ok) showToast(result.message, 'danger');
-  };
+  const { pendingId: pendingLoanId, run, reportFailure } = useActionRunner(onChanged);
 
   const version = (loan: Loan) => ({ expectedVersion: loan.version });
   const disputeVersion = (dispute: Dispute) => ({ expectedVersion: dispute.version });

@@ -65,7 +65,7 @@ interface RequestedDays extends DateRange {
 export function findConflicts(requested: RequestedDays, item: Item): LoanConflict[] {
   const ownerConflicts: LoanConflict[] = item.ownerBlocks
     .filter((block) => rangesOverlap(requested, block))
-    .map((block) => ({ ...block, kind: 'OWNER_BLOCK', isBlocking: true, borrowerName: null }));
+    .map((block) => ({ from: block.from, to: block.to, kind: 'OWNER_BLOCK', isBlocking: true, borrowerName: null }));
 
   const otherLoans = state.db.loans.filter((other) => other.id !== requested.loanId && other.itemId === item.id);
 

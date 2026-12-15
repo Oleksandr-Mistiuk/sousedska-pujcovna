@@ -1,6 +1,8 @@
-import type { CatalogFilters, CatalogItem, Category, Item } from '../../../types/item.ts';
-import { findUser, findVisibleItem, requireResident, toSummary } from './access.ts';
+import type { BuildingCategory, CatalogFilters, CatalogItem, Item } from '../../../types/item.ts';
+import { normalizeForComparison } from '../../../utils/format.ts';
+import { findUser, requireResident, toSummary } from './access.ts';
 import { runningLoan } from './availability.ts';
+import { categoriesOf, findCatalogItem, isListed, toBuildingCategory } from './offers.ts';
 import { state } from './serverState.ts';
 
 /* UC1 – catalog of the building. */
@@ -14,11 +16,6 @@ function toCatalogItem(item: Item): CatalogItem {
   };
 }
 
-/** Removes diacritics and case so "vrtacka" matches "Vrtačka". */
-function normalizeForSearch(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-}
-
 const COMPARATORS: Record<CatalogFilters['sort'], (a: CatalogItem, b: CatalogItem) => number> = {
   newest: (a, b) => b.item.createdAt.localeCompare(a.item.createdAt),
   cheapest: (a, b) => a.item.dailyFee - b.item.dailyFee || a.item.deposit - b.item.deposit,
@@ -26,22 +23,22 @@ const COMPARATORS: Record<CatalogFilters['sort'], (a: CatalogItem, b: CatalogIte
 };
 
 export const catalogApi = {
-  listCategories(): Category[] {
-    requireResident();
-    return state.db.categories;
+  /** Categories of the building, with the deposits recommended for the offer form (UC11). */
+  listCategories(): BuildingCategory[] {
+    return categoriesOf(requireResident().buildingId).map(toBuildingCategory);
   },
 
   listCatalog(filters: CatalogFilters): CatalogItem[] {
     const resident = requireResident();
-    const query = normalizeForSearch(filters.query.trim());
+    const query = normalizeForComparison(filters.query.trim());
 
     return state.db.items
-      .filter((item) => item.buildingId === resident.buildingId && item.status === 'ACTIVE')
+      .filter((item) => item.buildingId === resident.buildingId && isListed(item))
       .filter((item) => filters.categoryId === null || item.category.id === filters.categoryId)
       .filter(
         (item) =>
           query === '' ||
-          normalizeForSearch(`${item.title} ${item.category.name} ${item.description}`).includes(query),
+          normalizeForComparison(`${item.title} ${item.category.name} ${item.description}`).includes(query),
       )
       .map(toCatalogItem)
       .filter((entry) => !filters.onlyAvailableNow || entry.borrowedUntil === null)
@@ -49,6 +46,6 @@ export const catalogApi = {
   },
 
   getCatalogItem(itemId: string): CatalogItem {
-    return toCatalogItem(findVisibleItem(itemId));
+    return toCatalogItem(findCatalogItem(itemId));
   },
 };

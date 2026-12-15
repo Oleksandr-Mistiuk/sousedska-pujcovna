@@ -7,7 +7,7 @@ import {
 } from '../services/disputeService.ts';
 import { getErrorMessage } from '../utils/errorMessages.ts';
 import { loanToasts } from '../utils/loanMessages.ts';
-import type { ActionResult } from './useLoanActions.ts';
+import type { ActionResult } from '../types/feedback.ts';
 import { useAsyncData } from './useAsyncData.ts';
 import { useSession } from './useSession.ts';
 import { useToast } from './useToast.ts';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ActionResult } from '../../hooks/useLoanActions.ts';
+import type { ActionResult } from '../../types/feedback.ts';
 import type { Dispute } from '../../types/dispute.ts';
 import {
   APPEAL_WINDOW_HOURS,

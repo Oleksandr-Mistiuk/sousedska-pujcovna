@@ -1,7 +1,7 @@
 import type { ItemAvailability } from '../../types/availability.ts';
 import type { IsoDate } from '../../types/common.ts';
-import type { DateSelection } from '../../hooks/useReservationLock.ts';
 import { buildMonthGrid, formatMonth, WEEKDAY_SHORT_NAMES, type CalendarMonth } from '../../utils/date.ts';
+import type { DateSelection } from '../../utils/rangeSelection.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { CalendarDay, type DaySelectionState } from './CalendarDay.tsx';
 import { CalendarLegend } from './CalendarLegend.tsx';

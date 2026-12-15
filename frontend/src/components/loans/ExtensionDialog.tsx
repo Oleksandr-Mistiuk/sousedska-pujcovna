@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useDialogResult } from '../../hooks/useDialogResult.ts';
 import { useExtensionOptions } from '../../hooks/useExtensionOptions.ts';
-import type { ActionResult } from '../../hooks/useLoanActions.ts';
+import type { ActionResult } from '../../types/feedback.ts';
 import type { LoanOverview } from '../../types/loan.ts';
 import { formatDate, formatDateWithWeekday } from '../../utils/date.ts';
 import { getErrorMessage } from '../../utils/errorMessages.ts';

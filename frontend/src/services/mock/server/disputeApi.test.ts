@@ -151,7 +151,7 @@ describe('UC9/UC10 – routing to an independent arbiter', () => {
   it('records every step in the audit log', () => {
     const { dispute } = reportOnWasher();
     asUser('jana', (server) => server.submitToArbitration(dispute.id, { expectedVersion: 1, statement: 'Nesouhlasím.' }));
-    const actions = state.db.auditLog.filter((entry) => entry.disputeId === dispute.id).map((entry) => entry.action);
+    const actions = state.db.auditLog.filter((entry) => 'disputeId' in entry && entry.disputeId === dispute.id).map((entry) => entry.action);
     expect(actions).toEqual(['DISPUTE_ESCALATED', 'DISPUTE_OPENED']);
   });
 });

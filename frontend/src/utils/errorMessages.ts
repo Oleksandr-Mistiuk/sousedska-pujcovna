@@ -10,7 +10,7 @@ const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   FORBIDDEN: 'K této akci nemáte oprávnění.',
   ACCOUNT_NOT_VERIFIED: 'Tuto část aplikace mohou používat jen ověření sousedé.',
   VALIDATION_FAILED: 'Zkontrolujte prosím zadané údaje.',
-  ITEM_UNAVAILABLE: 'Předmět je momentálně pozastaven a nelze si jej rezervovat.',
+  ITEM_UNAVAILABLE: 'Předmět teď není v nabídce (vlastník ho pozastavil nebo ho skryl správce) a nelze si jej rezervovat.',
   DATES_UNAVAILABLE: 'Vybraný termín už není volný. Kalendář byl aktualizován – zvolte prosím jiný termín.',
   DATES_TEMPORARILY_LOCKED:
     'Termín si právě rezervuje jiný soused a je dočasně blokován. Zkuste to prosím za několik minut.',
@@ -31,6 +31,11 @@ const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   RATING_WINDOW_CLOSED: `Lhůta pro hodnocení (${String(RATING_WINDOW_DAYS)} dní od vrácení) už uplynula.`,
   APPEAL_WINDOW_CLOSED: `Lhůta pro odvolání (${String(APPEAL_WINDOW_HOURS)} h od rozhodnutí) už uplynula. Rozhodnutí je konečné.`,
   CONFLICT_OF_INTEREST: 'Jste účastníkem tohoto sporu, a proto k němu nemáte přístup jako arbitr.',
+  HOUSE_RULES_EXCEEDED: 'Kauce nebo délka výpůjčky překračuje limity pravidel domu. Upravte je prosím.',
+  CATEGORY_REMOVED: 'Vybranou kategorii mezitím zrušil správce domu. Zvolte prosím jinou.',
+  CATEGORY_EXISTS: 'Kategorie s tímto názvem už v domě existuje.',
+  CATEGORY_NOT_EMPTY:
+    'Kategorii nelze smazat, dokud obsahuje nabídky. Vlastníci je nejprve musí přesunout do jiné kategorie.',
   UNKNOWN: 'Něco se nepovedlo. Zkuste to prosím znovu.',
 };
 
@@ -38,8 +43,12 @@ export function getMessageForCode(code: ApiErrorCode): string {
   return ERROR_MESSAGES[code];
 }
 
-export function getErrorMessage(error: unknown): string {
-  return getMessageForCode(getErrorCode(error));
+/** Texts that fit one screen better than the general ones (e.g. "offer" instead of "loan"). */
+export type ErrorMessageOverrides = Partial<Record<ApiErrorCode, string>>;
+
+export function getErrorMessage(error: unknown, overrides?: ErrorMessageOverrides): string {
+  const code = getErrorCode(error);
+  return overrides?.[code] ?? getMessageForCode(code);
 }
 
 export function getErrorCode(error: unknown): ApiErrorCode {

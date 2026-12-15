@@ -1,7 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { getCatalogItem } from '../services/catalogService.ts';
 import { getItemAvailability } from '../services/reservationService.ts';
-import { monthOf, monthRange, shiftMonth, todayIso } from '../utils/date.ts';
+import { compareMonths, monthOf, monthRange, shiftMonth, todayIso } from '../utils/date.ts';
 import { useAsyncData } from './useAsyncData.ts';
 
 /** Number of months (including the current one) a neighbour can book ahead. */
@@ -24,3 +24,16 @@ export function useItemAvailability(itemId: string) {
   return useAsyncData(load);
 }
 
+/** Month shown by an availability calendar, limited to the booking window. */
+export function useBookingMonth() {
+  const [{ firstMonth, lastMonth }] = useState(bookingWindow);
+  const [month, setMonth] = useState(firstMonth);
+  return {
+    month,
+    canGoToPreviousMonth: compareMonths(month, firstMonth) > 0,
+    canGoToNextMonth: compareMonths(month, lastMonth) < 0,
+    shiftMonth: (delta: number) => {
+      setMonth((current) => shiftMonth(current, delta));
+    },
+  };
+}

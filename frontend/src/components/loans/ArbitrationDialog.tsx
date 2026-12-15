@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDialogResult } from '../../hooks/useDialogResult.ts';
-import type { ActionResult } from '../../hooks/useLoanActions.ts';
+import type { ActionResult } from '../../types/feedback.ts';
 import type { LoanOverview } from '../../types/loan.ts';
 import { MAX_DISPUTE_TEXT_LENGTH } from '../../utils/disputePolicy.ts';
 import { Alert } from '../ui/Alert.tsx';

@@ -27,15 +27,19 @@ export function buildNavigation(user: Pick<User, 'role' | 'status'>, counts: Nav
     { to: '/loans', label: 'Moje půjčky', icon: 'swap', count: counts.loansNeedingAction },
     { to: '/requests', label: 'Žádosti ke schválení', icon: 'inbox', count: counts.pendingLoanRequests },
     { to: '/messages', label: 'Zprávy', icon: 'chat' },
+    { to: '/offers', label: 'Moje nabídky', icon: 'box' },
   ];
   if (user.role === 'LOCAL_ADMIN') {
-    entries.push({
-      to: '/building/disputes',
-      label: 'Spory a incidenty',
-      icon: 'scale',
-      count: counts.disputesToDecide,
-      section: 'Správa domu',
-    });
+    entries.push(
+      {
+        to: '/building/disputes',
+        label: 'Spory a incidenty',
+        icon: 'scale',
+        count: counts.disputesToDecide,
+        section: 'Správa domu',
+      },
+      { to: '/building/catalog', label: 'Kategorie a pravidla', icon: 'tag' },
+    );
   }
   return entries;
 }

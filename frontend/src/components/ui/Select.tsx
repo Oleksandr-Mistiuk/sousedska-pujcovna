@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { classNames } from '../../utils/classNames.ts';
+import { FieldMessage } from './FieldMessage.tsx';
+import { describedBy, fieldClassNames } from './fieldStyles.ts';
 
 export interface SelectOption<T extends string> {
   value: T;
@@ -14,6 +15,9 @@ interface SelectProps<T extends string> {
   onChange: (value: T) => void;
   /** Shows the label above the field (form layout); otherwise it is only announced. */
   isLabelVisible?: boolean;
+  /** Help under a visibly labelled field; replaced by `error` when the value is invalid. */
+  hint?: string | undefined;
+  error?: string | null | undefined;
 }
 
 export function Select<T extends string>(props: SelectProps<T>) {
@@ -26,21 +30,24 @@ export function Select<T extends string>(props: SelectProps<T>) {
         {props.label}
       </label>
       {select}
+      <FieldMessage id={`${id}-message`} hint={props.hint} error={props.error} />
     </div>
   );
 }
 
-function SelectInput<T extends string>({ label, options, value, onChange, isLabelVisible, id }: SelectProps<T> & { id: string }) {
+function SelectInput<T extends string>(props: SelectProps<T> & { id: string }) {
+  const { label, options, value, onChange, isLabelVisible, hint, error, id } = props;
   return (
     <select
       id={id}
       aria-label={isLabelVisible ? undefined : label}
       value={value}
+      {...(isLabelVisible ? describedBy(`${id}-message`, hint, error) : {})}
       onChange={(event) => {
         const selected = options.find((option) => option.value === event.target.value);
         if (selected) onChange(selected.value);
       }}
-      className={classNames('min-h-11 rounded-[10px] border border-line bg-page px-3 py-2', isLabelVisible && 'w-full')}
+      className={fieldClassNames(Boolean(error), isLabelVisible ? 'w-full' : undefined)}
     >
       {options.map((option) => (
         <option key={option.value} value={option.value} disabled={option.isDisabled}>

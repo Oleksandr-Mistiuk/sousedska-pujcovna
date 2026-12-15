@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useDialogResult } from '../../hooks/useDialogResult.ts';
 import { useImageAttachment } from '../../hooks/useImageAttachment.ts';
-import type { ActionResult, HandoverDetails } from '../../hooks/useLoanActions.ts';
+import type { HandoverDetails } from '../../hooks/useLoanActions.ts';
+import type { ActionResult } from '../../types/feedback.ts';
 import type { LoanOverview } from '../../types/loan.ts';
 import { formatCzk } from '../../utils/format.ts';
 import { handoverChecklistError } from '../../utils/loanMessages.ts';

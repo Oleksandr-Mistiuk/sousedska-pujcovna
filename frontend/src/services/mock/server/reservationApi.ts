@@ -5,6 +5,7 @@ import { countDays, eachDayOfRange, todayIso } from '../../../utils/date.ts';
 import { LOCK_TTL_MS } from '../../../utils/reservationPolicy.ts';
 import { ApiError } from '../../apiError.ts';
 import { findVisibleItem, requireResident } from './access.ts';
+import { findCatalogItem, isListed } from './offers.ts';
 import { activeLocks, dayAvailability } from './availability.ts';
 import { newMessageMeta, recordSystemEvent, storeMessage } from './conversationLog.ts';
 import { conflict, forbidden } from './serverErrors.ts';
@@ -18,7 +19,7 @@ function lockExpired(): ApiError {
 
 export const reservationApi = {
   getAvailability(itemId: string, range: DateRange): ItemAvailability {
-    const item = findVisibleItem(itemId);
+    const item = findCatalogItem(itemId);
     const today = todayIso();
     const days: ItemAvailability['days'] = {};
     for (const date of eachDayOfRange(range)) {
@@ -33,9 +34,9 @@ export const reservationApi = {
    */
   acquireLock(itemId: string, range: DateRange): ReservationLock {
     const resident = requireResident();
-    const item = findVisibleItem(itemId);
+    const item = findCatalogItem(itemId);
     if (item.ownerId === resident.id) throw forbidden('Owners cannot reserve their own item');
-    if (item.status !== 'ACTIVE') throw conflict('ITEM_UNAVAILABLE', 'Item is not available');
+    if (!isListed(item)) throw conflict('ITEM_UNAVAILABLE', 'Item is not available');
     if (range.from > range.to) throw new ApiError(400, 'DATES_UNAVAILABLE', 'Invalid range');
     if (countDays(range) > item.maxLoanDays) {
       throw new ApiError(422, 'MAX_DURATION_EXCEEDED', 'Range exceeds the maximum loan length');
@@ -87,6 +88,11 @@ export const reservationApi = {
     if (lock.userId !== resident.id) throw forbidden('Lock belongs to another user');
 
     const item = findVisibleItem(lock.itemId);
+    // The owner may have paused the offer (or an administrator hidden it) while the neighbour held the lock.
+    if (!isListed(item)) {
+      state.db.locks = state.db.locks.filter((candidate) => candidate.id !== lock.id);
+      throw conflict('ITEM_UNAVAILABLE', 'Item is no longer offered');
+    }
     const note = input.note.trim();
     const loan: Loan = {
       id: nextId('loan'),

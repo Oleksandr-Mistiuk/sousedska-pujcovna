@@ -23,9 +23,13 @@ export function ReservationPanel({ entry, reservation }: ReservationPanelProps) 
   if (entry.isOwnedByCurrentUser) {
     return (
       <Card title="Toto je vaše nabídka">
-        <p className="text-muted">
-          Sousedé si ji rezervují v kalendáři. Žádosti o výpůjčku najdete v sekci Žádosti ke schválení.
+        <p className="mb-3 text-muted">
+          Sousedé si ji rezervují v kalendáři. Žádosti o výpůjčku najdete v sekci Žádosti ke schválení, termíny pro
+          vlastní potřebu blokujete v úpravě předmětu.
         </p>
+        <Link to={`/offers/${item.id}/edit`} className={buttonClassNames('secondary')}>
+          Upravit předmět
+        </Link>
       </Card>
     );
   }

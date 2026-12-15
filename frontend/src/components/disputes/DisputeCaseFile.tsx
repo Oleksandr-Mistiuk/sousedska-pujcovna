@@ -1,4 +1,4 @@
-import type { ActionResult } from '../../hooks/useLoanActions.ts';
+import type { ActionResult } from '../../types/feedback.ts';
 import type { DisputeDetail } from '../../types/dispute.ts';
 import { formatDate } from '../../utils/date.ts';
 import { buildDisputeTimeline, ESCALATION_REASON_TEXTS } from '../../utils/disputeMessages.ts';

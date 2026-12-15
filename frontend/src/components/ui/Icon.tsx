@@ -14,7 +14,10 @@ export type IconName =
   | 'scale'
   | 'paperclip'
   | 'star'
-  | 'alert';
+  | 'alert'
+  | 'box'
+  | 'tag'
+  | 'plus';
 
 const PATHS: Record<IconName, string> = {
   search: 'M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM20 20l-4-4',
@@ -31,6 +34,9 @@ const PATHS: Record<IconName, string> = {
   paperclip: 'M20 11l-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7',
   star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z',
   alert: 'M12 4l9 16H3zM12 10v4M12 17v.5',
+  box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
+  tag: 'M4 4h7l9 9-7 7-9-9zM8 8h.01',
+  plus: 'M12 5v14M5 12h14',
 };
 
 interface IconProps {

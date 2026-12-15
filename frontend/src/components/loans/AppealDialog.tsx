@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useDialogResult } from '../../hooks/useDialogResult.ts';
 import { useImageAttachment } from '../../hooks/useImageAttachment.ts';
-import type { ActionResult } from '../../hooks/useLoanActions.ts';
+import type { ActionResult } from '../../types/feedback.ts';
 import { APPEAL_WINDOW_HOURS, MAX_DISPUTE_TEXT_LENGTH } from '../../utils/disputePolicy.ts';
 import { Alert } from '../ui/Alert.tsx';
 import { Button } from '../ui/Button.tsx';

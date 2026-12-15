@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useDialogResult } from '../../hooks/useDialogResult.ts';
-import type { ActionResult, ProblemDetails } from '../../hooks/useLoanActions.ts';
+import type { ProblemDetails } from '../../hooks/useLoanActions.ts';
+import type { ActionResult } from '../../types/feedback.ts';
 import { usePhotoList } from '../../hooks/usePhotoList.ts';
 import type { ProblemKind } from '../../types/dispute.ts';
 import type { LoanOverview } from '../../types/loan.ts';
