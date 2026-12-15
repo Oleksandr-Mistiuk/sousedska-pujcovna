@@ -57,6 +57,7 @@ export const loanToasts = {
   claimAccepted: 'Dohoda zaznamenána, kauce vypořádána.',
   appealSent: 'Odvolání odesláno globálnímu administrátorovi.',
   disputeDecided: 'Rozhodnutí vydáno, spor je uzavřen.',
+  disputeDecidedFinally: 'Konečné rozhodnutí vydáno. Spor je uzavřen a odvolat se nelze.',
 } as const;
 
 /** Why a day cannot be chosen as the new return date (UC6). */

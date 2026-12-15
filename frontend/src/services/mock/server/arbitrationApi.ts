@@ -15,7 +15,10 @@ import { requireText } from './inputValidation.ts';
 import { conflict, forbidden, invalidInput, notFound } from './serverErrors.ts';
 import { nowIso, state } from './serverState.ts';
 
-/* UC10 – a local administrator arbitrates disputes of their building; the global queue is read here too (UC17). */
+/*
+ * UC10 – a local administrator arbitrates disputes of their building.
+ * UC17 – the global administrator takes the final decision about escalated disputes; it cannot be appealed.
+ */
 
 /** Disputes waiting for a decision come first, then the newest. */
 const STATUS_ORDER: Record<DisputeStatus, number> = {
@@ -30,7 +33,13 @@ function byUrgency(a: Dispute, b: Dispute): number {
   return STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.createdAt.localeCompare(a.createdAt);
 }
 
+/** The status a dispute must be in for the user's level of arbitration. */
+function decidableStatusFor(user: User): DisputeStatus {
+  return user.role === 'GLOBAL_ADMIN' ? 'ESCALATED_GLOBAL' : 'IN_REVIEW_LOCAL';
+}
+
 function canDecide(dispute: Dispute, user: User): boolean {
+  if (user.role === 'GLOBAL_ADMIN') return dispute.status === 'ESCALATED_GLOBAL';
   return user.role === 'LOCAL_ADMIN' && dispute.status === 'IN_REVIEW_LOCAL' && dispute.arbiterId === user.id;
 }
 
@@ -106,13 +115,13 @@ export const arbitrationApi = {
   },
 
   /**
-   * The assigned arbiter splits the deposit. The version check makes a second decision
-   * (another tab, a stale page) fail instead of overwriting the first one.
+   * The assigned local arbiter, or the global administrator for an escalated dispute, splits the deposit.
+   * The version check makes a second decision (another tab, a stale page) fail instead of overwriting the first.
    */
   decideDispute(disputeId: string, input: DisputeDecisionInput): DisputeDetail {
     const { dispute, user } = findArbitrableDispute(disputeId);
     assertVersion(dispute, input.expectedVersion);
-    if (dispute.status !== 'IN_REVIEW_LOCAL') throw conflict('INVALID_STATE', 'The dispute is not under local review');
+    if (dispute.status !== decidableStatusFor(user)) throw conflict('INVALID_STATE', 'The dispute is not waiting for you');
     if (!canDecide(dispute, user)) throw forbidden('Only the assigned arbiter can decide');
     if (!isValidAward(input.ownerAmount, dispute.deposit)) throw invalidInput('The amount must be within the deposit');
     const justification = requireText(input.justification, MAX_DISPUTE_TEXT_LENGTH, true);
@@ -123,7 +132,7 @@ export const arbitrationApi = {
         ownerAmount: input.ownerAmount,
         borrowerAmount: dispute.deposit - input.ownerAmount,
         justification,
-        level: 'LOCAL',
+        level: user.role === 'GLOBAL_ADMIN' ? 'GLOBAL' : 'LOCAL',
         decidedById: user.id,
         decidedAt: nowIso(),
       },

@@ -18,28 +18,38 @@ The technical focus is **concurrency control** and **TTL locks** for reservation
 - `components/ui` – reusable, presentational building blocks (Button, Badge, Card, Alert…). No data fetching.
   Shared class-name helpers live in non-component modules (e.g. `buttonStyles.ts`) because of Fast Refresh.
 - `components/layout` – page shell, sidebar, role-based navigation (`navigationEntries.ts`), demo user switcher and the
-  route guard `AccessGuard` (resident vs. global administrator screens; the server enforces the same rules).
+  route guard `AccessGuard` (newcomer, resident, local and global administrator screens, rules in `utils/access.ts`;
+  the server enforces the same rules).
 - `components/<domain>` – domain components composed from `ui`: `catalog/` (UC1), `reservation/` (UC2),
   `requests/` (UC3, UC6 decisions), `messages/` (UC4), `loans/` (UC5–UC9 loan life cycle; its dialogs open through
   `LoanDialogHost`, kinds in `loanDialogs.ts`), `disputes/` (UC10 arbitration), `offers/` (UC11–UC12 own offers,
   offer form, owner blocks; form state mapping in `offerFormValues.ts`), `building/` (UC13 categories, house rules,
-  moderation). Add a new folder per domain instead of putting domain logic into `ui`.
-- `pages` – one component per route; composes components and hooks. Routes are defined in `router.tsx`.
+  moderation), `registration/` (UC14 two-step registration and its state), `profile/` (UC15 profile, candidacy
+  conditions, nomination), `community/` (UC15–UC16 verification queue, invite code, residents, candidacies – the
+  candidacy list is shared with the global administrator), `platform/` (global administrator: buildings overview,
+  audit log, category templates, account blocks). Add a new folder per domain instead of putting domain logic into `ui`.
+- `pages` – one component per route; composes components and hooks. Routes are defined in `router.tsx`; screens of
+  the administrators are loaded lazily (`lazy` routes), third-party code goes to a separate `vendor` chunk.
 - `hooks` – custom React hooks (state, data fetching via services). Context objects + `useXxx` accessors
   (`useSession`, `useToast`) live here; their providers live in `providers/`. `useActionRunner` is the shared
-  "send a change → toast → reload (also after 409)" step of every screen that changes data.
+  "send a change → toast → reload (also after 409)" step of every screen that changes data. `refreshSession` (from
+  `useSession`) reloads the signed-in account after its status or role changed (registration, approval, new role).
 - `providers` – React context providers (`SessionProvider`, `ToastProvider`).
 - `services` – all data access, one module per area (`catalogService`, `reservationService`,
   `loanRequestService`, `loanService`, `messageService`, `reviewService`, `disputeService`, `offerService`,
-  `buildingService`, `sessionService`; `imageService` downscales photos).
+  `buildingService`, `registrationService`, `profileService`, `communityService`, `platformService`,
+  `sessionService`; `imageService` downscales photos).
   Each function documents its future REST endpoint.
   - `apiClient.ts` is the only place calling `fetch`; `apiError.ts` defines `ApiError` with a machine-readable code.
   - `services/mock/` – temporary browser-side simulation of the backend. `mockServer.ts` is a facade over one
     module per API area in `mock/server/` (`*Api.ts`), which share `serverState.ts` and `requestCycle.ts` (every
     request runs as one serialised "transaction"; before it, `scheduledTransitions.ts` applies the clock-driven
-    changes: overdue loans, publishing a lone review after the rating window, escalating an undecided dispute), `access.ts` (guards, optimistic versioning via `assertVersion`/`touchRecord` for loans, disputes, items
-    and house rules), `availability.ts`, `conversationLog.ts`, `disputes.ts` (routing to an independent arbiter),
-    `reviews.ts`, `offers.ts` (catalog visibility of drafts and hidden offers, house limits) and `auditLog.ts`. It enforces the same rules and error codes as the real API.
+    changes: overdue loans, publishing a lone review after the rating window, escalating an undecided dispute), `access.ts` (guards, optimistic versioning via `assertVersion`/`touchRecord` for loans, disputes, items,
+    house rules, membership requests, candidacies and invite codes), `availability.ts`, `conversationLog.ts`,
+    `disputes.ts` (routing to an independent arbiter), `reviews.ts`, `offers.ts` (catalog visibility of drafts and
+    hidden offers, house limits), `community.ts` (buildings, administrators and their capacity, candidacies, blocked
+    e-mails) and `auditLog.ts` (immutable log of dispute and administrative decisions). It enforces the same rules
+    and error codes as the real API.
     `mockData.ts` seeds data relative to today, `mockPersistence.ts` stores it in localStorage (versioned key) so two tabs can act as
     two competing users. Each API module has a `*.test.ts` (Vitest, via `serverTestHarness.ts` with a frozen clock).
     Components and hooks must never import from `services/mock/` directly – only through the service modules, so
@@ -48,9 +58,12 @@ The technical focus is **concurrency control** and **TTL locks** for reservation
 - `utils` – pure helper functions (dates, Czech formatting and plurals), rules shared by UI and server
   (`*Policy.ts`, `access.ts`) and the single source of user-facing messages: `errorMessages.ts` (API error code →
   Czech text, with per-screen overrides), `reservationMessages.ts`, `loanMessages.ts`, `disputeMessages.ts`,
-  `offerMessages.ts`, `buildingMessages.ts`, `chatMessages.ts`, `userLabels.ts`.
-  Deadlines and limits of UC6–UC13 live in `extensionPolicy.ts`, `ratingPolicy.ts`, `disputePolicy.ts`,
-  `offerPolicy.ts` (validation shared by the offer form and the server) and `houseRulesPolicy.ts`.
+  `offerMessages.ts`, `buildingMessages.ts`, `communityMessages.ts`, `platformMessages.ts` (incl. audit log texts),
+  `chatMessages.ts`, `userLabels.ts`.
+  Deadlines and limits of UC6–UC17 live in `extensionPolicy.ts`, `ratingPolicy.ts`, `disputePolicy.ts`,
+  `offerPolicy.ts` (validation shared by the offer form and the server), `houseRulesPolicy.ts`,
+  `registrationPolicy.ts` (registration fields, e-mail, invite code, flats), `adminPolicy.ts` (1–3 administrators,
+  candidacy conditions, when the global administrator decides) and `platformPolicy.ts` (account blocks).
   `rangeSelection.ts` is the date-range picking shared by the reservation and the owner-block calendars.
 
 ### Backend (`backend/src`)
@@ -107,4 +120,6 @@ cd frontend && npm test                      # Vitest (mock server rules and pur
 
 The frontend currently runs on mock data (no backend needed). Use the demo user switcher in the top bar, one account
 per role: Tomáš Bílek = new neighbour, Jana Nováková = borrower, Petr Dvořák = owner, Martin Král = local
-administrator, Klára Benešová = global administrator. „Obnovit data“ restores the seed data.
+administrator, Klára Benešová = global administrator. „Obnovit data“ restores the seed data. The invite code of
+Korunní 48 is shown to Martin in „Sousedé a správci“; Lenka and Pavel wait in his verification queue, and the global
+administrator decides the candidacies of Slezská 7 (no administrator) and Vinohradská 12 (administrator inactive).

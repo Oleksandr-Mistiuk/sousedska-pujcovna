@@ -25,12 +25,11 @@ export function listDemoUsers(): Promise<DemoUser[]> {
 }
 
 /** API: DELETE /api/session, then POST /api/session */
-export async function switchDemoUser(userId: string): Promise<Session> {
+export async function switchDemoUser(userId: string): Promise<void> {
   await mockRequest(() => {
     mockServer.signOut();
   });
   await mockRequest(() => mockServer.signIn(userId));
-  return getSession();
 }
 
 /** Demo only – restores the seed data of the mock server. */

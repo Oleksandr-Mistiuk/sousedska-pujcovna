@@ -1,11 +1,13 @@
 import type { IsoDate, IsoDateTime } from '../../types/common.ts';
 import type { AuditEntry } from '../../types/audit.ts';
 import type { ReservationLock } from '../../types/availability.ts';
+import type { AdminCandidacy, MembershipRequest } from '../../types/community.ts';
 import type { Dispute } from '../../types/dispute.ts';
 import type { HouseRules } from '../../types/houseRules.ts';
 import type { BuildingCategory, Category, Item } from '../../types/item.ts';
 import type { Loan } from '../../types/loan.ts';
 import type { ChatMessage, SystemEvent } from '../../types/message.ts';
+import type { AccountBlock, GlobalCategory } from '../../types/platform.ts';
 import type { Review } from '../../types/review.ts';
 import type { Building, DemoPersona, User } from '../../types/user.ts';
 import { addDays } from '../../utils/date.ts';
@@ -15,10 +17,29 @@ export interface StoredCategory extends BuildingCategory {
   buildingId: string;
 }
 
+/** The registration form offers the flats of a building; residents never see the layout. */
+export interface StoredBuilding extends Building {
+  floorCount: number;
+  flatsPerFloor: number;
+}
+
+/** Current invite code of a building (UC14); replacing it invalidates the old one at once. */
+export interface BuildingInvite {
+  id: string;
+  buildingId: string;
+  code: string;
+  version: number;
+}
+
 export interface MockDatabase {
-  buildings: Building[];
+  buildings: StoredBuilding[];
+  invites: BuildingInvite[];
   houseRules: HouseRules[];
   users: User[];
+  memberships: MembershipRequest[];
+  candidacies: AdminCandidacy[];
+  globalCategories: GlobalCategory[];
+  accountBlocks: AccountBlock[];
   categories: StoredCategory[];
   items: Item[];
   loans: Loan[];
@@ -42,6 +63,8 @@ export const DEMO_USERS: readonly { id: string; persona: DemoPersona }[] = [
 export const DEFAULT_DEMO_USER_ID = 'jana';
 
 const BUILDING_ID = 'korunni-48';
+const VINOHRADSKA_ID = 'vinohradska-12';
+const SLEZSKA_ID = 'slezska-7';
 
 /**
  * Realistic seed data based on prototype/index.html.
@@ -69,25 +92,31 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     return { id: found.id, name: found.name, tone: found.tone };
   };
 
+  const rulesText = [
+    '1. Předmět vracejte v dohodnutém termínu. O prodloužení žádejte včas přes aplikaci.',
+    '2. Při předání i vrácení společně zkontrolujte stav a případnou vadu vyfoťte.',
+    '3. Hodnocení je zaslepené – zobrazí se, až ohodnotí obě strany.',
+    '4. Při sporu je rozhodnutí správce domu o rozdělení kauce závazné.',
+    '5. Předávání neprobíhá v době nočního klidu (22:00–7:00).',
+  ].join('\n');
   const houseRules: HouseRules[] = [
     {
-      id: `rules-${BUILDING_ID}`,
-      buildingId: BUILDING_ID,
-      text: [
-        '1. Předmět vracejte v dohodnutém termínu. O prodloužení žádejte včas přes aplikaci.',
-        '2. Při předání i vrácení společně zkontrolujte stav a případnou vadu vyfoťte.',
-        '3. Hodnocení je zaslepené – zobrazí se, až ohodnotí obě strany.',
-        '4. Při sporu je rozhodnutí správce domu o rozdělení kauce závazné.',
-        '5. Předávání neprobíhá v době nočního klidu (22:00–7:00).',
-      ].join('\n'),
-      maxLoanDays: 14,
-      maxDeposit: 5000,
-      publishedAt: at(-30, '19:00'),
-      publishedById: 'martin',
-      version: 1,
+      id: `rules-${BUILDING_ID}`, buildingId: BUILDING_ID, text: rulesText, maxLoanDays: 14, maxDeposit: 5000,
+      publishedAt: at(-30, '19:00'), publishedById: 'martin', version: 1,
+    },
+    {
+      id: `rules-${VINOHRADSKA_ID}`, buildingId: VINOHRADSKA_ID, text: rulesText, maxLoanDays: 7, maxDeposit: 3000,
+      publishedAt: at(-90, '18:00'), publishedById: 'lucie', version: 1,
+    },
+    {
+      id: `rules-${SLEZSKA_ID}`, buildingId: SLEZSKA_ID, text: rulesText, maxLoanDays: 14, maxDeposit: 5000,
+      publishedAt: at(-60, '18:00'), publishedById: 'klara', version: 1,
     },
   ];
 
+  /** A demo address: first name and the building, e.g. jana.novakova@korunni48.cz. */
+  const emailOf = (fullName: string, buildingId: string) =>
+    `${fullName.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(' ', '.')}@${buildingId.replace('-', '')}.cz`;
   const resident = (
     id: string,
     fullName: string,
@@ -95,11 +124,13 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     rating: number,
     completedLoans: number,
     onTimeReturnRate: number,
+    buildingId = BUILDING_ID,
   ): User => ({
     id,
     fullName,
+    email: emailOf(fullName, buildingId),
     flatNumber,
-    buildingId: BUILDING_ID,
+    buildingId,
     status: 'VERIFIED_RESIDENT',
     role: 'RESIDENT',
     rating,
@@ -108,13 +139,14 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     completedLoans,
     onTimeReturnRate,
   });
-  const accountWithoutBuilding = (id: string, fullName: string, role: User['role'], status: User['status']): User => ({
+  const newcomer = (id: string, fullName: string, email: string, status: User['status'], buildingId: string | null, flatNumber: string): User => ({
     id,
     fullName,
-    flatNumber: '',
-    buildingId: null,
+    email,
+    flatNumber,
+    buildingId,
     status,
-    role,
+    role: 'RESIDENT',
     rating: null,
     reviewCount: 0,
     completedLoans: 0,
@@ -129,8 +161,67 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     resident('hana', 'Hana Malá', '5.02', 5, 3, 100),
     resident('jan', 'Jan Svoboda', '3.05', 4.4, 6, 88),
     resident('ondrej', 'Ondřej Černý', '6.01', 4.1, 9, 78),
-    accountWithoutBuilding('tomas', 'Tomáš Bílek', 'RESIDENT', 'NEW'),
-    accountWithoutBuilding('klara', 'Klára Benešová', 'GLOBAL_ADMIN', 'VERIFIED_RESIDENT'),
+    // Moved out recently, no loans – the one the administrator can deactivate in the demo (UC16).
+    resident('vera', 'Věra Šťastná', '6.03', 4.5, 1, 100),
+    newcomer('tomas', 'Tomáš Bílek', '', 'NEW', null, ''),
+    newcomer('lenka', 'Lenka Benešová', 'lenka.benesova@seznam.cz', 'PENDING_APPROVAL', BUILDING_ID, '4.02'),
+    newcomer('pavel', 'Pavel Dvořák', 'pavel.dvorak@email.cz', 'PENDING_APPROVAL', BUILDING_ID, '2.04'),
+    { ...resident('lucie', 'Lucie Veselá', '1.02', 4.9, 8, 100, VINOHRADSKA_ID), role: 'LOCAL_ADMIN' },
+    resident('karel', 'Karel Procházka', '3.01', 4.7, 5, 100, VINOHRADSKA_ID),
+    resident('marie', 'Marie Kučerová', '2.03', 4.3, 2, 90, VINOHRADSKA_ID),
+    resident('radek', 'Radek Pokorný', '2.01', 4.8, 4, 100, SLEZSKA_ID),
+    resident('zuzana', 'Zuzana Marková', '1.02', 4.6, 3, 100, SLEZSKA_ID),
+    { ...newcomer('klara', 'Klára Benešová', 'klara.benesova@sousedska-pujcovna.cz', 'VERIFIED_RESIDENT', null, ''), role: 'GLOBAL_ADMIN' },
+  ];
+
+  /* Two neighbours wait for the local administrator; the second one shares a flat with Petr (UC16). */
+  const membership = (id: string, userId: string, buildingId: string, flatNumber: string, createdAt: IsoDateTime): MembershipRequest => ({
+    id, userId, buildingId, flatNumber, method: 'ADMIN_APPROVAL', status: 'PENDING', createdAt,
+    decidedAt: null, decidedById: null, rejectionReason: '', version: 1,
+  });
+  const memberships: MembershipRequest[] = [
+    membership('membership-seed-1', 'lenka', BUILDING_ID, '4.02', at(-1, '18:20')),
+    membership('membership-seed-2', 'pavel', BUILDING_ID, '2.04', at(0, '07:55')),
+  ];
+
+  /*
+   * UC15 for the global administrator: Slezská 7 has no local administrator, and the administrator
+   * of Vinohradská 12 left an application undecided for longer than the review period.
+   */
+  const application = (id: string, userId: string, buildingId: string, createdAt: IsoDateTime): AdminCandidacy => ({
+    id, userId, buildingId, origin: 'APPLICATION', nominatedById: null, status: 'PENDING', createdAt,
+    decidedAt: null, decidedById: null, rejectionReason: '', version: 1,
+  });
+  const candidacies: AdminCandidacy[] = [
+    application('candidacy-seed-1', 'radek', SLEZSKA_ID, at(-2, '20:00')),
+    application('candidacy-seed-2', 'karel', VINOHRADSKA_ID, at(-34, '19:30')),
+  ];
+
+  const invites: BuildingInvite[] = [
+    { id: `invite-${BUILDING_ID}`, buildingId: BUILDING_ID, code: 'KORUNNI-4821', version: 1 },
+    { id: `invite-${VINOHRADSKA_ID}`, buildingId: VINOHRADSKA_ID, code: 'VINO-1207', version: 1 },
+    { id: `invite-${SLEZSKA_ID}`, buildingId: SLEZSKA_ID, code: 'SLEZ-0731', version: 1 },
+  ];
+
+  const globalCategories: GlobalCategory[] = [
+    { id: 'global-tools', name: 'Nářadí', recommendedMaxDeposit: 3000 },
+    { id: 'global-garden', name: 'Zahrada', recommendedMaxDeposit: 2000 },
+    { id: 'global-household', name: 'Domácnost', recommendedMaxDeposit: 3000 },
+    { id: 'global-kids', name: 'Děti', recommendedMaxDeposit: 1500 },
+    { id: 'global-outdoor', name: 'Sport a outdoor', recommendedMaxDeposit: 3000 },
+    { id: 'global-electronics', name: 'Elektronika', recommendedMaxDeposit: 5000 },
+    { id: 'global-board-games', name: 'Deskové hry', recommendedMaxDeposit: 500 },
+  ];
+
+  const accountBlocks: AccountBlock[] = [
+    {
+      id: 'block-account-seed-1', kind: 'EMAIL', value: 'nabidky@levne-zbozi.cz',
+      reason: 'Hromadné reklamní registrace do více domů', createdAt: at(-12, '09:10'), createdById: 'klara',
+    },
+    {
+      id: 'block-account-seed-2', kind: 'IP_RANGE', value: '185.220.101.0/24',
+      reason: 'Automatizované pokusy o registraci', createdAt: at(-5, '14:00'), createdById: 'klara',
+    },
   ];
 
   const baseItem = (): Pick<Item, 'buildingId' | 'imageUrl' | 'status' | 'ownerBlocks' | 'moderation' | 'version'> => ({
@@ -435,6 +526,22 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
       comment: 'Jana vrátila žebřík čistý a přesně v domluvený čas. Kdykoli znovu.',
       createdAt: at(-7, '19:00'), publishedAt: null,
     },
+    // Published reviews of loans from before the demo period (their loans are archived).
+    {
+      id: 'review-seed-2', loanId: 'loan-archive-1', authorId: 'eva', subjectId: 'petr', stars: 5,
+      comment: 'Vrtačka i s kufříkem bitů, předání bez problémů.',
+      createdAt: at(-40, '18:30'), publishedAt: at(-39, '09:00'),
+    },
+    {
+      id: 'review-seed-3', loanId: 'loan-archive-2', authorId: 'jan', subjectId: 'petr', stars: 5,
+      comment: 'Stan byl čistý a kompletní, Petr poradil i se stavěním.',
+      createdAt: at(-75, '20:10'), publishedAt: at(-74, '08:00'),
+    },
+    {
+      id: 'review-seed-4', loanId: 'loan-archive-3', authorId: 'martin', subjectId: 'jana', stars: 5,
+      comment: 'Sekačku vrátila včas a vyčištěnou.',
+      createdAt: at(-50, '19:00'), publishedAt: at(-49, '10:00'),
+    },
   ];
 
   const disputes: Dispute[] = [
@@ -457,12 +564,36 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
 
   const auditLog: AuditEntry[] = [
     {
-      id: 'audit-seed-2', at: disputeAssignedAt, actorId: 'ondrej', buildingId: BUILDING_ID,
+      id: 'audit-seed-1', at: disputeAssignedAt, actorId: 'ondrej', buildingId: BUILDING_ID,
       action: 'DISPUTE_ASSIGNED', disputeId: 'dispute-1',
     },
     {
-      id: 'audit-seed-1', at: at(-21, '20:40'), actorId: 'jan', buildingId: BUILDING_ID,
+      id: 'audit-seed-2', at: at(-2, '20:00'), actorId: 'radek', buildingId: SLEZSKA_ID,
+      action: 'CANDIDACY_SUBMITTED', subjectId: 'radek', subjectLabel: 'Radek Pokorný',
+    },
+    {
+      id: 'audit-seed-3', at: at(-5, '14:00'), actorId: 'klara', buildingId: null,
+      action: 'ACCOUNT_BLOCKED', subjectId: 'block-account-seed-2', subjectLabel: '185.220.101.0/24',
+    },
+    {
+      id: 'audit-seed-4', at: at(-12, '09:10'), actorId: 'klara', buildingId: null,
+      action: 'ACCOUNT_BLOCKED', subjectId: 'block-account-seed-1', subjectLabel: 'nabidky@levne-zbozi.cz',
+    },
+    {
+      id: 'audit-seed-5', at: at(-21, '20:40'), actorId: 'jan', buildingId: BUILDING_ID,
       action: 'DISPUTE_OPENED', disputeId: 'dispute-1',
+    },
+    {
+      id: 'audit-seed-6', at: at(-30, '19:00'), actorId: 'martin', buildingId: BUILDING_ID,
+      action: 'HOUSE_RULES_PUBLISHED', subjectId: BUILDING_ID, subjectLabel: 'Bytový dům Korunní 48',
+    },
+    {
+      id: 'audit-seed-7', at: at(-34, '19:30'), actorId: 'karel', buildingId: VINOHRADSKA_ID,
+      action: 'CANDIDACY_SUBMITTED', subjectId: 'karel', subjectLabel: 'Karel Procházka',
+    },
+    {
+      id: 'audit-seed-8', at: at(-60, '18:15'), actorId: 'martin', buildingId: BUILDING_ID,
+      action: 'MEMBERSHIP_APPROVED', subjectId: 'vera', subjectLabel: 'Věra Šťastná',
     },
   ];
 
@@ -479,16 +610,21 @@ export function createSeedDatabase(today: IsoDate, now: Date): MockDatabase {
     },
   ];
 
-  const buildings: Building[] = [
-    {
-      id: BUILDING_ID,
-      name: 'Bytový dům Korunní 48',
-      street: 'Korunní',
-      streetNumber: '48',
-      registryNumber: '1520',
-      district: 'Vinohrady',
-    },
+  const building = (
+    id: string, street: string, streetNumber: string, registryNumber: string, floorCount: number, flatsPerFloor: number,
+  ): StoredBuilding => ({
+    id, name: `Bytový dům ${street} ${streetNumber}`, street, streetNumber, registryNumber, district: 'Vinohrady',
+    floorCount, flatsPerFloor,
+  });
+  const buildings: StoredBuilding[] = [
+    // Korunní 48 numbers its flats up to 12 per floor (Jana lives in 3.12).
+    building(BUILDING_ID, 'Korunní', '48', '1520', 6, 12),
+    building(VINOHRADSKA_ID, 'Vinohradská', '12', '2311', 5, 4),
+    building(SLEZSKA_ID, 'Slezská', '7', '854', 4, 3),
   ];
 
-  return { buildings, houseRules, users, categories, items, loans, locks, messages, reviews, disputes, auditLog };
+  return {
+    buildings, invites, houseRules, users, memberships, candidacies, globalCategories, accountBlocks,
+    categories, items, loans, locks, messages, reviews, disputes, auditLog,
+  };
 }

@@ -51,7 +51,10 @@ export function getDisputeDetail(disputeId: string): Promise<DisputeDetail> {
   return mockRequest(() => mockServer.getDisputeDetail(disputeId));
 }
 
-/** API: POST /api/disputes/:disputeId/decision  body: DisputeDecisionInput – the assigned arbiter. */
+/**
+ * API: POST /api/disputes/:disputeId/decision  body: DisputeDecisionInput – the assigned local arbiter,
+ * or the global administrator for an escalated dispute (final, UC17); 409 STALE_VERSION.
+ */
 export function decideDispute(disputeId: string, input: DisputeDecisionInput): Promise<DisputeDetail> {
   return mockRequest(() => mockServer.decideDispute(disputeId, input));
 }

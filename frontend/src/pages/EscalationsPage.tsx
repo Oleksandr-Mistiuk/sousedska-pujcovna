@@ -7,8 +7,8 @@ import { useEscalatedDisputes } from '../hooks/useDisputes.ts';
 import { getErrorMessage } from '../utils/errorMessages.ts';
 
 /**
- * UC17 – central queue of the global administrator. Disputes arrive here since UC9–UC10
- * (appeal, conflict of interest, inactive local administrator); the final decision follows in UC17.
+ * UC17 – central queue of the global administrator. Disputes arrive here from UC9–UC10
+ * (appeal, conflict of interest, inactive local administrator) and get their final decision.
  */
 export function EscalationsPage() {
   const disputes = useEscalatedDisputes();

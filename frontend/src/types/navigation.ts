@@ -7,4 +7,10 @@ export interface NavigationCounts {
   disputesToDecide: number;
   /** Disputes waiting for the global administrator (UC17). */
   escalatedDisputes: number;
+  /** Neighbours asking to join and candidacies the local administrator decides (UC15, UC16). */
+  communityRequests: number;
+  /** Candidacies the global administrator decides for a building without an active local administrator. */
+  candidaciesToReview: number;
+  /** A local administrator nominated the resident as their deputy (UC15). */
+  pendingNominations: number;
 }

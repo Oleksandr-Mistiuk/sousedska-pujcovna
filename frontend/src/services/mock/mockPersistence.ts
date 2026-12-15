@@ -7,7 +7,7 @@ import type { MockDatabase } from './mockData.ts';
  * competing users); the signed-in demo user lives in sessionStorage (per tab).
  */
 
-const DATABASE_KEY = 'sousedska-pujcovna:mock-database:v4';
+const DATABASE_KEY = 'sousedska-pujcovna:mock-database:v5';
 const USER_KEY = 'sousedska-pujcovna:mock-user';
 
 export interface MockServerState {

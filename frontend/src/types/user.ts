@@ -1,4 +1,8 @@
-export type UserStatus = 'NEW' | 'PENDING_APPROVAL' | 'VERIFIED_RESIDENT' | 'REJECTED';
+/**
+ * Life cycle of an account (UC14, UC16): registration, verification by an invite code or by the
+ * local administrator, and deactivation when the resident moves out.
+ */
+export type UserStatus = 'NEW' | 'PENDING_APPROVAL' | 'VERIFIED_RESIDENT' | 'REJECTED' | 'DEACTIVATED';
 
 /**
  * Permission level of an account.
@@ -19,6 +23,8 @@ export interface Building {
 export interface User {
   id: string;
   fullName: string;
+  /** Private contact of the account; shown only to the user and to administrators of their building. */
+  email: string;
   /** Empty until a new neighbour picks their flat during registration. */
   flatNumber: string;
   /** `null` for the global administrator and for a newcomer who has not registered yet. */

@@ -19,7 +19,7 @@ interface DisputeCaseFileProps {
   onDecide: (ownerAmount: number, justification: string) => Promise<ActionResult>;
 }
 
-/** Everything the arbiter needs on one screen (UC10); the decision panel stays beside it. */
+/** Everything the arbiter needs on one screen (UC10, UC17); the decision panel stays beside it. */
 export function DisputeCaseFile({ detail, viewerId, isGlobalAdmin, isDeciding, onDecide }: DisputeCaseFileProps) {
   const { dispute, loan, owner, borrower, arbiterName, messages, canDecide } = detail;
   const timeline = buildDisputeTimeline(loan, dispute, arbiterName);
@@ -69,7 +69,7 @@ export function DisputeCaseFile({ detail, viewerId, isGlobalAdmin, isDeciding, o
         </div>
         <div className="min-w-0">
           {canDecide ? (
-            <DisputeDecisionForm dispute={dispute} isDeciding={isDeciding} onDecide={onDecide} />
+            <DisputeDecisionForm dispute={dispute} isFinal={isGlobalAdmin} isDeciding={isDeciding} onDecide={onDecide} />
           ) : (
             <DisputeOutcome detail={detail} isGlobalAdmin={isGlobalAdmin} />
           )}

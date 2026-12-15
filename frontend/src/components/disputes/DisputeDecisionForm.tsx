@@ -17,12 +17,14 @@ import { DepositSplit } from './DepositSplit.tsx';
 
 interface DisputeDecisionFormProps {
   dispute: Dispute;
+  /** The global administrator's decision (UC17) is final, a local one can be appealed. */
+  isFinal: boolean;
   isDeciding: boolean;
   onDecide: (ownerAmount: number, justification: string) => Promise<ActionResult>;
 }
 
-/** UC10 – the arbiter splits the held deposit and justifies the decision. */
-export function DisputeDecisionForm({ dispute, isDeciding, onDecide }: DisputeDecisionFormProps) {
+/** UC10/UC17 – the arbiter splits the held deposit and justifies the decision. */
+export function DisputeDecisionForm({ dispute, isFinal, isDeciding, onDecide }: DisputeDecisionFormProps) {
   const [ownerAmount, setOwnerAmount] = useState(dispute.claimAmount);
   const [justification, setJustification] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,7 @@ export function DisputeDecisionForm({ dispute, isDeciding, onDecide }: DisputeDe
   };
 
   return (
-    <Card title="Rozhodnutí o kauci" className="lg:sticky lg:top-6">
+    <Card title={isFinal ? 'Finální rozhodnutí o kauci' : 'Rozhodnutí o kauci'} className="lg:sticky lg:top-6">
       <p className="mb-3 text-muted">
         Zadržená kauce <b className="text-ink">{formatCzk(dispute.deposit)}</b> · vlastník požaduje{' '}
         {formatCzk(dispute.claimAmount)}
@@ -87,11 +89,12 @@ export function DisputeDecisionForm({ dispute, isDeciding, onDecide }: DisputeDe
         </Alert>
       )}
       <Button className="mt-3 w-full" disabled={isDeciding} onClick={() => void decide()}>
-        Vydat rozhodnutí a uzavřít spor
+        {isFinal ? 'Vydat konečné rozhodnutí' : 'Vydat rozhodnutí a uzavřít spor'}
       </Button>
       <p className="mt-2 text-[13px] text-muted">
-        Rozhodnutí je pro obě strany závazné; do {APPEAL_WINDOW_HOURS} h se mohou odvolat k podpoře platformy. Lhůta pro
-        rozhodnutí je {LOCAL_DECISION_DEADLINE_HOURS} h od přiřazení, poté se spor eskaluje automaticky.
+        {isFinal
+          ? 'Rozhodnutí platformy je konečné, odvolat se proti němu nelze. Obě strany ho uvidí ve svých výpůjčkách.'
+          : `Rozhodnutí je pro obě strany závazné; do ${String(APPEAL_WINDOW_HOURS)} h se mohou odvolat k podpoře platformy. Lhůta pro rozhodnutí je ${String(LOCAL_DECISION_DEADLINE_HOURS)} h od přiřazení, poté se spor eskaluje automaticky.`}
       </p>
     </Card>
   );

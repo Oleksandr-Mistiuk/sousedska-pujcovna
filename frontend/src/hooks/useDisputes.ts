@@ -22,7 +22,7 @@ export function useEscalatedDisputes() {
   return useAsyncData(listEscalatedDisputes);
 }
 
-/** Case file of one dispute and the arbiter's decision (UC10). */
+/** Case file of one dispute and the arbiter's decision (UC10), or the final one of the global administrator (UC17). */
 export function useDisputeDetail(disputeId: string) {
   const load = useCallback(() => getDisputeDetail(disputeId), [disputeId]);
   const detail = useAsyncData(load);
@@ -35,8 +35,9 @@ export function useDisputeDetail(disputeId: string) {
     if (expectedVersion === undefined) return { ok: false, message: getErrorMessage(undefined) };
     setIsDeciding(true);
     try {
-      await decideDispute(disputeId, { expectedVersion, ownerAmount, justification });
-      showToast(loanToasts.disputeDecided, 'success');
+      const decided = await decideDispute(disputeId, { expectedVersion, ownerAmount, justification });
+      const isFinal = decided.dispute.resolution?.level === 'GLOBAL';
+      showToast(isFinal ? loanToasts.disputeDecidedFinally : loanToasts.disputeDecided, 'success');
       return { ok: true };
     } catch (error: unknown) {
       return { ok: false, message: getErrorMessage(error) };

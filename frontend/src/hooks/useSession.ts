@@ -8,6 +8,8 @@ export interface SessionContextValue extends Session {
   navigationCounts: NavigationCounts;
   isSwitchingUser: boolean;
   switchUser: (userId: string) => Promise<void>;
+  /** Reloads the signed-in account after its status or role changed (registration, approval, new role). */
+  refreshSession: () => Promise<void>;
   refreshNavigationCounts: () => void;
 }
 

@@ -10,7 +10,7 @@ import { useSession } from '../hooks/useSession.ts';
 import { disputeReference, PROBLEM_KIND_LABELS } from '../utils/disputeMessages.ts';
 import { getErrorMessage } from '../utils/errorMessages.ts';
 
-/** UC10 – case file of one dispute: local arbitration, or a read-only view of the global queue. */
+/** UC10/UC17 – case file of one dispute: local arbitration, or the final decision of the global administrator. */
 export function DisputeDetailPage() {
   const { disputeId = '' } = useParams();
   const { user } = useSession();

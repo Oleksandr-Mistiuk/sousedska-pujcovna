@@ -17,7 +17,13 @@ export type IconName =
   | 'alert'
   | 'box'
   | 'tag'
-  | 'plus';
+  | 'plus'
+  | 'user'
+  | 'users'
+  | 'grid'
+  | 'list'
+  | 'ban'
+  | 'key';
 
 const PATHS: Record<IconName, string> = {
   search: 'M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM20 20l-4-4',
@@ -37,6 +43,12 @@ const PATHS: Record<IconName, string> = {
   box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
   tag: 'M4 4h7l9 9-7 7-9-9zM8 8h.01',
   plus: 'M12 5v14M5 12h14',
+  user: 'M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8zM4 20a8 8 0 0 1 16 0',
+  users: 'M9 5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7zM2.5 20a6.5 6.5 0 0 1 13 0M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.3a6.5 6.5 0 0 1 3.5 5.7',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+  ban: 'M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18zM5.6 5.6l12.8 12.8',
+  key: 'M8 10a4 4 0 1 1 0 4.5M12 12h9M17 12v3M20 12v2M4 12h.01',
 };
 
 interface IconProps {

@@ -34,6 +34,22 @@ export type ApiErrorCode =
   | 'CATEGORY_EXISTS'
   /** A category with offers cannot be deleted (UC13). */
   | 'CATEGORY_NOT_EMPTY'
+  /** Another account already uses the e-mail address (UC14). */
+  | 'EMAIL_TAKEN'
+  /** The e-mail address is blocked by the global administrator. */
+  | 'ACCOUNT_BLOCKED'
+  /** The invite code of the building is wrong or was replaced by a new one (UC14). */
+  | 'INVALID_INVITE_CODE'
+  /** The resident does not meet the conditions for becoming a local administrator (UC15). */
+  | 'CANDIDACY_CRITERIA_NOT_MET'
+  /** The resident already has a candidacy or nomination waiting for a decision (UC15). */
+  | 'CANDIDACY_PENDING'
+  /** The building already has the maximum number of local administrators (UC15). */
+  | 'ADMIN_CAPACITY_REACHED'
+  /** A resident with running loans or requests cannot be deactivated (UC16). */
+  | 'USER_HAS_OPEN_LOANS'
+  /** The e-mail address or IP range is already blocked. */
+  | 'BLOCK_EXISTS'
   | 'UNKNOWN';
 
 export interface ApiErrorBody {

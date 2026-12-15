@@ -27,40 +27,53 @@ const EMPTY_COUNTS: NavigationCounts = {
   loansNeedingAction: 0,
   disputesToDecide: 0,
   escalatedDisputes: 0,
+  communityRequests: 0,
+  candidaciesToReview: 0,
+  pendingNominations: 0,
 };
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const initial = useAsyncData(loadInitialSession);
-  const [switchedSession, setSwitchedSession] = useState<Session | null>(null);
+  /** Replaces the initial session after switching the user or after a change of the account itself. */
+  const [reloaded, setReloaded] = useState<InitialSession | null>(null);
   const [isSwitchingUser, setIsSwitchingUser] = useState(false);
 
   const counts = useAsyncData(getNavigationCounts);
   const reloadCounts = counts.reload;
-  const session = switchedSession ?? initial.data?.session;
+  const current = reloaded ?? initial.data;
 
-  const switchUser = useCallback(async (nextUserId: string) => {
-    setIsSwitchingUser(true);
-    try {
-      setSwitchedSession(await switchDemoUser(nextUserId));
-      reloadCounts();
-    } finally {
-      setIsSwitchingUser(false);
-    }
+  const refreshSession = useCallback(async () => {
+    setReloaded(await loadInitialSession());
+    reloadCounts();
   }, [reloadCounts]);
+
+  const switchUser = useCallback(
+    async (nextUserId: string) => {
+      setIsSwitchingUser(true);
+      try {
+        await switchDemoUser(nextUserId);
+        await refreshSession();
+      } finally {
+        setIsSwitchingUser(false);
+      }
+    },
+    [refreshSession],
+  );
 
   const value = useMemo<SessionContextValue | null>(
     () =>
-      session && initial.data
+      current
         ? {
-            ...session,
-            demoUsers: initial.data.demoUsers,
+            ...current.session,
+            demoUsers: current.demoUsers,
             navigationCounts: counts.data ?? EMPTY_COUNTS,
             isSwitchingUser,
             switchUser,
+            refreshSession,
             refreshNavigationCounts: counts.reload,
           }
         : null,
-    [session, initial.data, counts.data, counts.reload, isSwitchingUser, switchUser],
+    [current, counts.data, counts.reload, isSwitchingUser, switchUser, refreshSession],
   );
 
   if (!value) return <LoadingIndicator label="Načítání aplikace…" fullScreen />;

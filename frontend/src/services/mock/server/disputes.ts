@@ -5,10 +5,10 @@ import type {
   DisputeSummary,
   EscalationReason,
 } from '../../../types/dispute.ts';
-import type { User } from '../../../types/user.ts';
 import { addHours, APPEAL_WINDOW_HOURS } from '../../../utils/disputePolicy.ts';
 import { findParticipantLoan, findUser, touchRecord, type ParticipantLoan } from './access.ts';
 import { recordAudit } from './auditLog.ts';
+import { localAdminsOf } from './community.ts';
 import { recordSystemEvent } from './conversationLog.ts';
 import { notFound } from './serverErrors.ts';
 import { nowIso, state } from './serverState.ts';
@@ -40,12 +40,6 @@ function findLoanOf(dispute: Dispute) {
   const loan = state.db.loans.find((candidate) => candidate.id === dispute.loanId);
   if (!loan) throw notFound();
   return loan;
-}
-
-function localAdminsOf(buildingId: string): User[] {
-  return state.db.users.filter(
-    (user) => user.role === 'LOCAL_ADMIN' && user.status === 'VERIFIED_RESIDENT' && user.buildingId === buildingId,
-  );
 }
 
 function openCaseload(adminId: string): number {

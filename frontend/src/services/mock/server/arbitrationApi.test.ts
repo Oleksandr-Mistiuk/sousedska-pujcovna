@@ -115,3 +115,55 @@ describe('UC10 – appeal against the local decision', () => {
     expect(projectorLoanOf('ondrej', 'borrowed')?.dispute?.actions).toEqual([]);
   });
 });
+
+describe('UC17 – final decision of the global administrator', () => {
+  beforeEach(startServer);
+  afterEach(stopServer);
+
+  /** Martin decides locally, Ondřej appeals – the dispute is escalated with version 3. */
+  function escalateByAppeal(): void {
+    decide();
+    asUser('ondrej', (server) =>
+      server.appealDecision(PROJECTOR_DISPUTE, { expectedVersion: 2, reason: 'Škrábanec tam byl.', photoUrl: null }),
+    );
+  }
+
+  const decideGlobally = (input: Partial<DisputeDecisionInput> = {}) =>
+    asUser('klara', (server) =>
+      server.decideDispute(PROJECTOR_DISPUTE, { ...DECISION, expectedVersion: 3, ownerAmount: 300, ...input }),
+    );
+
+  it('decides an escalated dispute finally – no appeal is possible', () => {
+    escalateByAppeal();
+    expect(asUser('klara', (server) => server.getDisputeDetail(PROJECTOR_DISPUTE)).canDecide).toBe(true);
+
+    const detail = decideGlobally();
+    expect(detail.dispute).toMatchObject({
+      status: 'RESOLVED',
+      resolution: { level: 'GLOBAL', ownerAmount: 300, borrowerAmount: 1700, decidedById: 'klara' },
+      appealedResolution: { ownerAmount: 500 },
+    });
+    expect(projectorLoanOf('ondrej', 'borrowed')?.loan).toMatchObject({ status: 'RESOLVED', depositStatus: 'SETTLED' });
+    expect(projectorLoanOf('ondrej', 'borrowed')?.dispute?.actions).toEqual([]);
+    expect(state.db.auditLog[0]).toMatchObject({ action: 'DISPUTE_DECIDED', actorId: 'klara' });
+  });
+
+  it('keeps the local administrator out of an escalated dispute', () => {
+    escalateByAppeal();
+    expect(asUser('martin', (server) => server.getDisputeDetail(PROJECTOR_DISPUTE)).canDecide).toBe(false);
+    expect(errorCodeOf(() => decide({ expectedVersion: 3 }))).toBe('INVALID_STATE');
+  });
+
+  it('accepts only the first of two final decisions (two tabs)', () => {
+    escalateByAppeal();
+    decideGlobally();
+    expect(errorCodeOf(() => decideGlobally())).toBe('STALE_VERSION');
+    expect(errorCodeOf(() => decideGlobally({ expectedVersion: 4 }))).toBe('INVALID_STATE');
+  });
+
+  it('requires a justification and an amount within the deposit', () => {
+    escalateByAppeal();
+    expect(errorCodeOf(() => decideGlobally({ justification: ' ' }))).toBe('VALIDATION_FAILED');
+    expect(errorCodeOf(() => decideGlobally({ ownerAmount: 2500 }))).toBe('VALIDATION_FAILED');
+  });
+});

@@ -7,6 +7,7 @@ export const USER_STATUS_LABELS: Record<UserStatus, string> = {
   PENDING_APPROVAL: 'Čeká na ověření',
   VERIFIED_RESIDENT: 'Ověřený soused',
   REJECTED: 'Bez přístupu',
+  DEACTIVATED: 'Deaktivovaný účet',
 };
 
 export const DEMO_PERSONA_LABELS: Record<DemoPersona, string> = {
@@ -28,6 +29,8 @@ export function describeDemoUser(demoUser: DemoUser): string {
       return 'Čeká na schválení';
     case 'REJECTED':
       return 'Přístup zamítnut';
+    case 'DEACTIVATED':
+      return 'Účet deaktivován';
     case 'VERIFIED_RESIDENT':
       return `${firstName} · byt ${demoUser.flatNumber}`;
   }

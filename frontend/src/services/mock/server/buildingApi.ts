@@ -18,7 +18,7 @@ import {
 } from '../../../utils/houseRulesPolicy.ts';
 import type { StoredCategory } from '../mockData.ts';
 import { assertVersion, findUser, findVisibleItem, requireLocalAdmin, requireResident, toSummary, touchRecord } from './access.ts';
-import { recordCatalogAudit } from './auditLog.ts';
+import { recordSubjectAudit } from './auditLog.ts';
 import { requireText } from './inputValidation.ts';
 import { adjustmentsToRules, categoriesOf, houseRulesOf, toBuildingCategory } from './offers.ts';
 import { conflict, invalidInput, notFound } from './serverErrors.ts';
@@ -72,7 +72,7 @@ export const buildingApi = {
         adjustedOffers += 1;
       }
     }
-    recordCatalogAudit(
+    recordSubjectAudit(
       'HOUSE_RULES_PUBLISHED',
       { buildingId: admin.buildingId, subjectId: rules.id, subjectLabel: 'Pravidla komunity' },
       admin.id,
@@ -105,7 +105,7 @@ export const buildingApi = {
       buildingId: admin.buildingId,
     };
     state.db.categories.push(category);
-    recordCatalogAudit('CATEGORY_CREATED', { buildingId: admin.buildingId, subjectId: category.id, subjectLabel: name }, admin.id);
+    recordSubjectAudit('CATEGORY_CREATED', { buildingId: admin.buildingId, subjectId: category.id, subjectLabel: name }, admin.id);
     return toBuildingCategory(category);
   },
 
@@ -120,7 +120,7 @@ export const buildingApi = {
     if (offersInCategory(categoryId).length > 0) throw conflict('CATEGORY_NOT_EMPTY', 'Category contains offers');
 
     state.db.categories = state.db.categories.filter((candidate) => candidate.id !== categoryId);
-    recordCatalogAudit(
+    recordSubjectAudit(
       'CATEGORY_DELETED',
       { buildingId: admin.buildingId, subjectId: category.id, subjectLabel: category.name },
       admin.id,
@@ -142,7 +142,7 @@ export const buildingApi = {
     if (item.moderation !== null) throw conflict('INVALID_STATE', 'Offer is already hidden');
     const reason = requireText(input.reason, MAX_MODERATION_REASON_LENGTH, true);
     touchRecord(item, { moderation: { hiddenAt: nowIso(), hiddenById: adminId, reason } });
-    recordCatalogAudit('OFFER_HIDDEN', { buildingId: item.buildingId, subjectId: item.id, subjectLabel: item.title }, adminId);
+    recordSubjectAudit('OFFER_HIDDEN', { buildingId: item.buildingId, subjectId: item.id, subjectLabel: item.title }, adminId);
     return item;
   },
 
@@ -150,7 +150,7 @@ export const buildingApi = {
     const item = findModeratedItem(itemId, input);
     if (item.moderation === null) throw conflict('INVALID_STATE', 'Offer is not hidden');
     touchRecord(item, { moderation: null });
-    recordCatalogAudit(
+    recordSubjectAudit(
       'OFFER_RESTORED',
       { buildingId: item.buildingId, subjectId: item.id, subjectLabel: item.title },
       state.currentUserId,

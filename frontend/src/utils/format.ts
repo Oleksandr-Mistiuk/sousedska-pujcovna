@@ -47,3 +47,8 @@ export function normalizeForComparison(text: string): string {
 export function formatOfferCount(count: number): string {
   return `${String(count)} ${pluralize(count, 'nabídka', 'nabídky', 'nabídek')}`;
 }
+
+/** Average rating with a Czech decimal comma, e.g. "4,5". */
+export function formatRating(rating: number): string {
+  return rating.toLocaleString('cs-CZ', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}

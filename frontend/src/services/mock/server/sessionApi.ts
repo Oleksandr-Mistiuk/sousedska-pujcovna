@@ -4,13 +4,27 @@ import { isVerifiedResident } from '../../../utils/access.ts';
 import { DEMO_USERS } from '../mockData.ts';
 import { currentUser, findUser, ownedItemIds } from './access.ts';
 import { activeLocks, pendingExtensionDays } from './availability.ts';
+import { pendingCandidacyOf, toBuilding, toCandidacyEntry } from './community.ts';
 import { seedState, state } from './serverState.ts';
+
+/** Neighbours waiting to join and applications for the administrator role in the building. */
+function communityRequestsOf(buildingId: string | null): number {
+  const isHere = (record: { buildingId: string; status: string }) =>
+    record.buildingId === buildingId && record.status === 'PENDING';
+  return (
+    state.db.memberships.filter(isHere).length +
+    state.db.candidacies.filter((candidacy) => isHere(candidacy) && candidacy.origin === 'APPLICATION').length
+  );
+}
 
 const NO_COUNTS: NavigationCounts = {
   pendingLoanRequests: 0,
   loansNeedingAction: 0,
   disputesToDecide: 0,
   escalatedDisputes: 0,
+  communityRequests: 0,
+  candidaciesToReview: 0,
+  pendingNominations: 0,
 };
 
 export const sessionApi = {
@@ -21,7 +35,8 @@ export const sessionApi = {
   /** `null` for accounts without a building (global administrator, unregistered newcomer). */
   getBuilding(): Building | null {
     const { buildingId } = currentUser();
-    return state.db.buildings.find((candidate) => candidate.id === buildingId) ?? null;
+    const building = state.db.buildings.find((candidate) => candidate.id === buildingId);
+    return building ? toBuilding(building) : null;
   },
 
   listDemoUsers(): DemoUser[] {
@@ -50,7 +65,13 @@ export const sessionApi = {
     const user = currentUser();
     const { disputes } = state.db;
     if (user.role === 'GLOBAL_ADMIN') {
-      return { ...NO_COUNTS, escalatedDisputes: disputes.filter((d) => d.status === 'ESCALATED_GLOBAL').length };
+      return {
+        ...NO_COUNTS,
+        escalatedDisputes: disputes.filter((d) => d.status === 'ESCALATED_GLOBAL').length,
+        candidaciesToReview: state.db.candidacies
+          .filter((candidacy) => candidacy.status === 'PENDING')
+          .filter((candidacy) => toCandidacyEntry(candidacy).globalReason !== null).length,
+      };
     }
     if (!isVerifiedResident(user)) return NO_COUNTS;
 
@@ -64,6 +85,9 @@ export const sessionApi = {
       loansNeedingAction: ownedLoans.filter((loan) => loan.status === 'APPROVED').length + disputesToRespond.length,
       disputesToDecide: disputes.filter((d) => d.status === 'IN_REVIEW_LOCAL' && d.arbiterId === user.id).length,
       escalatedDisputes: 0,
+      communityRequests: user.role === 'LOCAL_ADMIN' ? communityRequestsOf(user.buildingId) : 0,
+      candidaciesToReview: 0,
+      pendingNominations: pendingCandidacyOf(user.id)?.origin === 'NOMINATION' ? 1 : 0,
     };
   },
 };

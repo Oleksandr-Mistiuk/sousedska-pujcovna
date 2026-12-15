@@ -12,15 +12,18 @@ export interface NavEntry {
   section?: string;
 }
 
-/**
- * Main navigation for the signed-in account. Lives outside MainNav.tsx because of Fast Refresh.
- * Entries are added stage by stage as the screens of the remaining use cases are implemented.
- */
+/** Main navigation for the signed-in account. Lives outside MainNav.tsx because of Fast Refresh. */
 export function buildNavigation(user: Pick<User, 'role' | 'status'>, counts: NavigationCounts): NavEntry[] {
   if (user.role === 'GLOBAL_ADMIN') {
-    return [{ to: '/admin/escalations', label: 'Eskalované spory', icon: 'scale', count: counts.escalatedDisputes }];
+    return [
+      { to: '/admin/overview', label: 'Přehled', icon: 'grid', count: counts.candidaciesToReview },
+      { to: '/admin/escalations', label: 'Eskalované spory', icon: 'scale', count: counts.escalatedDisputes },
+      { to: '/admin/audit', label: 'Auditní log', icon: 'list' },
+      { to: '/admin/code-lists', label: 'Číselníky', icon: 'tag' },
+      { to: '/admin/blocks', label: 'Blokace účtů', icon: 'ban' },
+    ];
   }
-  if (!isVerifiedResident(user)) return [{ to: '/catalog', label: 'Katalog', icon: 'search' }];
+  if (!isVerifiedResident(user)) return [{ to: '/registration', label: 'Registrace', icon: 'user' }];
 
   const entries: NavEntry[] = [
     { to: '/catalog', label: 'Katalog', icon: 'search' },
@@ -28,6 +31,7 @@ export function buildNavigation(user: Pick<User, 'role' | 'status'>, counts: Nav
     { to: '/requests', label: 'Žádosti ke schválení', icon: 'inbox', count: counts.pendingLoanRequests },
     { to: '/messages', label: 'Zprávy', icon: 'chat' },
     { to: '/offers', label: 'Moje nabídky', icon: 'box' },
+    { to: '/profile', label: 'Můj profil', icon: 'user', count: counts.pendingNominations },
   ];
   if (user.role === 'LOCAL_ADMIN') {
     entries.push(
@@ -38,6 +42,7 @@ export function buildNavigation(user: Pick<User, 'role' | 'status'>, counts: Nav
         count: counts.disputesToDecide,
         section: 'Správa domu',
       },
+      { to: '/building/community', label: 'Sousedé a správci', icon: 'users', count: counts.communityRequests },
       { to: '/building/catalog', label: 'Kategorie a pravidla', icon: 'tag' },
     );
   }

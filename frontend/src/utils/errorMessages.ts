@@ -1,5 +1,6 @@
 import { ApiError } from '../services/apiError.ts';
 import type { ApiErrorCode } from '../types/api.ts';
+import { MAX_LOCAL_ADMINS } from './adminPolicy.ts';
 import { APPEAL_WINDOW_HOURS } from './disputePolicy.ts';
 import { QUIET_HOURS_END, QUIET_HOURS_START } from './handoverPolicy.ts';
 import { RATING_WINDOW_DAYS } from './ratingPolicy.ts';
@@ -36,6 +37,16 @@ const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   CATEGORY_EXISTS: 'Kategorie s tímto názvem už v domě existuje.',
   CATEGORY_NOT_EMPTY:
     'Kategorii nelze smazat, dokud obsahuje nabídky. Vlastníci je nejprve musí přesunout do jiné kategorie.',
+  EMAIL_TAKEN: 'Tento e-mail už používá jiný účet. Přihlaste se jím, nebo zadejte jiný e-mail.',
+  ACCOUNT_BLOCKED: 'Registrace s tímto e-mailem není možná. Pokud jde o omyl, kontaktujte podporu platformy.',
+  INVALID_INVITE_CODE:
+    'Domovní kód neplatí. Zkontrolujte ho na nástěnce (správce ho mohl mezitím změnit), nebo požádejte o ověření správce.',
+  CANDIDACY_CRITERIA_NOT_MET: 'Zatím nesplňujete všechny podmínky pro kandidaturu na správce domu.',
+  CANDIDACY_PENDING: 'Kandidatura nebo jmenování tohoto souseda už čeká na rozhodnutí.',
+  ADMIN_CAPACITY_REACHED: `Dům už má nejvyšší povolený počet správců (${String(MAX_LOCAL_ADMINS)}).`,
+  USER_HAS_OPEN_LOANS:
+    'Soused má rozpracované výpůjčky nebo žádosti. Deaktivovat ho půjde, až budou všechny uzavřené.',
+  BLOCK_EXISTS: 'Tato hodnota už je zablokovaná.',
   UNKNOWN: 'Něco se nepovedlo. Zkuste to prosím znovu.',
 };
 

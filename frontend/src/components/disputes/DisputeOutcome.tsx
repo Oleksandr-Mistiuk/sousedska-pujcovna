@@ -23,9 +23,9 @@ export function DisputeOutcome({ detail, isGlobalAdmin }: { detail: DisputeDetai
 
   let reason: string;
   if (dispute.status === 'ESCALATED_GLOBAL') {
-    reason = isGlobalAdmin
-      ? 'Finální arbitráž globálního administrátora zatím v ukázkové aplikaci není dostupná.'
-      : 'Spor řeší globální administrátor platformy.';
+    reason = 'Spor řeší globální administrátor platformy.';
+  } else if (isGlobalAdmin) {
+    reason = 'Spor se vrátil do domu – rozhoduje ho lokální správce.';
   } else if (dispute.status === 'OPEN') {
     reason = 'Spor zatím čeká na vyjádření stran.';
   } else {
