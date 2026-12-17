@@ -1,9 +1,9 @@
-import type { CatalogFilters, CatalogItem, Category } from '../types/item.ts';
+import type { BuildingCategory, CatalogFilters, CatalogItem } from '../types/item.ts';
 import { mockServer } from './mock/mockServer.ts';
 import { mockRequest } from './mock/mockTransport.ts';
 
-/** API: GET /api/categories */
-export function getCategories(): Promise<Category[]> {
+/** API: GET /api/categories – categories of the building with their recommended deposits. */
+export function getCategories(): Promise<BuildingCategory[]> {
   return mockRequest(() => mockServer.listCategories());
 }
 

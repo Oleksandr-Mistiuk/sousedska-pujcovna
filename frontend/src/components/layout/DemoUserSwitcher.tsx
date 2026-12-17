@@ -1,10 +1,11 @@
 import { useSession } from '../../hooks/useSession.ts';
 import { resetDemoData } from '../../services/sessionService.ts';
 import { classNames } from '../../utils/classNames.ts';
+import { DEMO_PERSONA_LABELS, describeDemoUser } from '../../utils/userLabels.ts';
 
 /**
  * Demo-only replacement for authentication, styled like the doorbell panel from the prototype.
- * Lets the reviewer act as a borrower (UC1, UC2) or as an owner (UC3).
+ * Offers one account per role of the prototype: newcomer, borrower, owner, local and global administrator.
  * Each browser tab can be signed in as a different user to demonstrate competing reservations.
  */
 export function DemoUserSwitcher() {
@@ -44,9 +45,9 @@ export function DemoUserSwitcher() {
                   )}
                 />
                 <span>
-                  <b className="block text-sm leading-tight">{demoUser.fullName}</b>
+                  <b className="block text-sm leading-tight">{DEMO_PERSONA_LABELS[demoUser.persona]}</b>
                   <small className={classNames('block text-xs', isActive ? 'text-chrome-subtle' : 'text-chrome-muted')}>
-                    byt {demoUser.flatNumber}
+                    {describeDemoUser(demoUser)}
                   </small>
                 </span>
               </button>

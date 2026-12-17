@@ -1,4 +1,5 @@
 import type { UserSummary } from '../../types/user.ts';
+import { formatLoanCount } from '../../utils/format.ts';
 
 /** Trust indicators of a neighbour asking for a loan. */
 export function BorrowerStats({ borrower }: { borrower: UserSummary }) {
@@ -11,7 +12,7 @@ export function BorrowerStats({ borrower }: { borrower: UserSummary }) {
         Včas vráceno <b className="font-semibold text-ink">{borrower.onTimeReturnRate ?? '–'} %</b>
       </span>
       <span>
-        <b className="font-semibold text-ink">{borrower.completedLoans}</b> výpůjček
+        <b className="font-semibold text-ink">{formatLoanCount(borrower.completedLoans)}</b>
       </span>
     </p>
   );

@@ -8,8 +8,8 @@ export function NotFoundPage() {
       title="Stránka nenalezena"
       description="Odkaz je neplatný nebo stránka již neexistuje."
       action={
-        <Link to="/catalog" className={buttonClassNames('secondary')}>
-          Přejít do katalogu
+        <Link to="/" className={buttonClassNames('secondary')}>
+          Přejít na úvodní stránku
         </Link>
       }
     />

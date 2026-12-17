@@ -2,7 +2,7 @@ import type { CatalogSort, CatalogViewMode } from '../../types/item.ts';
 import { SearchInput } from '../ui/SearchInput.tsx';
 import { SegmentedControl, type SegmentOption } from '../ui/SegmentedControl.tsx';
 import { Select, type SelectOption } from '../ui/Select.tsx';
-import { Switch } from '../ui/Switch.tsx';
+import { Checkbox } from '../ui/Checkbox.tsx';
 
 const SORT_OPTIONS: readonly SelectOption<CatalogSort>[] = [
   { value: 'newest', label: 'Nejnovější' },
@@ -36,7 +36,7 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
         onChange={props.onQueryChange}
       />
       <Select label="Řazení" options={SORT_OPTIONS} value={props.sort} onChange={props.onSortChange} />
-      <Switch
+      <Checkbox
         label="Jen dostupné nyní"
         isChecked={props.onlyAvailableNow}
         onChange={props.onOnlyAvailableNowChange}

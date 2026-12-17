@@ -12,7 +12,7 @@ const TONE_CLASSES: Record<FeedbackTone, string> = {
 interface AlertProps {
   tone?: FeedbackTone;
   children: ReactNode;
-  className?: string;
+  className?: string | undefined;
 }
 
 export function Alert({ tone = 'info', children, className }: AlertProps) {

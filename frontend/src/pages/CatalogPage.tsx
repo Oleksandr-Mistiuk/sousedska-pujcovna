@@ -8,14 +8,14 @@ import { PageHeader } from '../components/ui/PageHeader.tsx';
 import { useCatalog, useCategories } from '../hooks/useCatalog.ts';
 import { useCatalogFilters } from '../hooks/useCatalogFilters.ts';
 import { useDebouncedValue } from '../hooks/useDebouncedValue.ts';
-import { useSession } from '../hooks/useSession.ts';
+import { useResidentBuilding } from '../hooks/useSession.ts';
 import { getErrorMessage } from '../utils/errorMessages.ts';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
 /** UC1 – search and browse items offered by neighbours in the same building. */
 export function CatalogPage() {
-  const { building } = useSession();
+  const building = useResidentBuilding();
   const catalogFilters = useCatalogFilters();
   const { filters, viewMode, setQuery } = catalogFilters;
   // The input keeps its own state so fast typing is never slowed down by URL updates.

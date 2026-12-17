@@ -6,20 +6,15 @@ import {
   releaseReservationLock,
 } from '../services/reservationService.ts';
 import type { ItemAvailability, ReservationLock } from '../types/availability.ts';
-import type { IsoDate } from '../types/common.ts';
+import type { DateRange, IsoDate } from '../types/common.ts';
 import type { Feedback } from '../types/feedback.ts';
 import type { Item } from '../types/item.ts';
 import type { Loan } from '../types/loan.ts';
-import { countDays, eachDayOfRange } from '../utils/date.ts';
+import { countDays } from '../utils/date.ts';
 import { getErrorCode, getErrorMessage, getMessageForCode } from '../utils/errorMessages.ts';
+import { pickRangeDay, type DateSelection } from '../utils/rangeSelection.ts';
 import { reservationMessages } from '../utils/reservationMessages.ts';
 import { useCountdown } from './useCountdown.ts';
-
-export interface DateSelection {
-  from: IsoDate;
-  /** `null` while the user still has to pick the last day. */
-  to: IsoDate | null;
-}
 
 interface UseReservationLockOptions {
   item: Item;
@@ -67,7 +62,7 @@ export function useReservationLock({ item, days, onAvailabilityChange }: UseRese
     void releaseReservationLock(lock.id);
   };
 
-  const lockRange = async (range: { from: IsoDate; to: IsoDate }) => {
+  const lockRange = async (range: DateRange) => {
     setIsPending(true);
     try {
       const newLock = await acquireReservationLock(item.id, range);
@@ -85,36 +80,31 @@ export function useReservationLock({ item, days, onAvailabilityChange }: UseRese
   };
 
   const selectDay = (date: IsoDate) => {
-    const state = days?.[date];
-    if (!state || state === 'past' || isPending) return;
+    const step = days && !isPending ? pickRangeDay(selection, date, days) : null;
+    if (!step) return;
     setFeedback(null);
 
-    if (state !== 'free') {
-      setFeedback(reservationMessages.dayUnavailable(state));
-      return;
+    switch (step.kind) {
+      case 'unavailable':
+        setFeedback(reservationMessages.dayUnavailable(step.state));
+        return;
+      case 'started':
+        dropLock();
+        setSelection(step.selection);
+        return;
+      case 'interrupted':
+        setFeedback(reservationMessages.rangeContainsUnavailableDay(step.blockedDay));
+        setSelection(step.selection);
+        return;
+      case 'completed': {
+        const selectedDays = countDays(step.range);
+        if (selectedDays > item.maxLoanDays) {
+          setFeedback(reservationMessages.rangeTooLong(item.maxLoanDays, selectedDays));
+          return;
+        }
+        void lockRange(step.range);
+      }
     }
-
-    if (selection?.to !== null || date < selection.from) {
-      dropLock();
-      setSelection({ from: date, to: null });
-      return;
-    }
-
-    const range = { from: selection.from, to: date };
-    const blockedDay = eachDayOfRange(range).find((day) => days[day] !== 'free');
-    if (blockedDay) {
-      setFeedback(reservationMessages.rangeContainsUnavailableDay(blockedDay));
-      setSelection({ from: date, to: null });
-      return;
-    }
-
-    const selectedDays = countDays(range);
-    if (selectedDays > item.maxLoanDays) {
-      setFeedback(reservationMessages.rangeTooLong(item.maxLoanDays, selectedDays));
-      return;
-    }
-
-    void lockRange(range);
   };
 
   const cancel = () => {

@@ -1,8 +1,6 @@
-import { useState } from 'react';
-import { bookingWindow, useItemAvailability } from '../../hooks/useItemDetail.ts';
+import { useBookingMonth, useItemAvailability } from '../../hooks/useItemDetail.ts';
 import { useReservationLock } from '../../hooks/useReservationLock.ts';
 import type { CatalogItem } from '../../types/item.ts';
-import { compareMonths, shiftMonth } from '../../utils/date.ts';
 import { getErrorMessage } from '../../utils/errorMessages.ts';
 import { AvailabilityBadge } from '../catalog/AvailabilityBadge.tsx';
 import { Alert } from '../ui/Alert.tsx';
@@ -23,8 +21,7 @@ export function ItemDetailContent({ entry }: { entry: CatalogItem }) {
     days: availability.data?.days,
     onAvailabilityChange: availability.reload,
   });
-  const [{ firstMonth, lastMonth }] = useState(bookingWindow);
-  const [month, setMonth] = useState(firstMonth);
+  const calendarMonth = useBookingMonth();
 
   const canReserve = !entry.isOwnedByCurrentUser && item.status === 'ACTIVE';
 
@@ -53,15 +50,13 @@ export function ItemDetailContent({ entry }: { entry: CatalogItem }) {
         <Card title="Kalendář dostupnosti">
           {availability.data ? (
             <AvailabilityCalendar
-              month={month}
+              month={calendarMonth.month}
               days={availability.data.days}
               selection={reservation.selection}
-              canGoToPreviousMonth={compareMonths(month, firstMonth) > 0}
-              canGoToNextMonth={compareMonths(month, lastMonth) < 0}
+              canGoToPreviousMonth={calendarMonth.canGoToPreviousMonth}
+              canGoToNextMonth={calendarMonth.canGoToNextMonth}
               isDisabled={!canReserve || reservation.isPending}
-              onMonthChange={(delta) => {
-                setMonth((current) => shiftMonth(current, delta));
-              }}
+              onMonthChange={calendarMonth.shiftMonth}
               onSelectDay={reservation.selectDay}
             />
           ) : availability.error ? (
