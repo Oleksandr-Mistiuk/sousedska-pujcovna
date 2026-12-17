@@ -123,3 +123,21 @@ per role: Tomáš Bílek = new neighbour, Jana Nováková = borrower, Petr Dvoř
 administrator, Klára Benešová = global administrator. „Obnovit data“ restores the seed data. The invite code of
 Korunní 48 is shown to Martin in „Sousedé a správci“; Lenka and Pavel wait in his verification queue, and the global
 administrator decides the candidacies of Slezská 7 (no administrator) and Vinohradská 12 (administrator inactive).
+
+## Pracovní deník (trvalé pravidlo)
+
+Po dokončení každého úkolu automaticky připiš nový záznam na konec `docs/denik-prace.md` (výslovné svolení k úpravě
+`docs/` pro tento soubor). Pokud soubor nebo složka `docs/` neexistuje, vytvoř je s hlavičkou „Základní údaje“
+(Autor: Oleksandr Mistiuk, Projekt/Repozitář: https://github.com/Oleksandr-Mistiuk/sousedska-pujcovna,
+Období: Prosinec 2026) a sekcí „Přehled činností“. Záznamy se píší česky a každý obsahuje:
+
+- datum a čas zápisu (odpracovaný čas jako placeholder `[doplnit čas]`),
+- krátký název úkolu,
+- větev a commit (bez commitu uveď `necommitnuto`),
+- provedené akce a seznam změněných/vytvořených souborů,
+- výsledky ověření (build, lint, testy, ruční kontrola – jen to, co se reálně spustilo),
+- problémy, omezení a navrhovaný další krok,
+- přesnou citaci zadaného promptu v samostatném code blocku pod označením „Použitý prompt“ (pro vložení do Toggle
+  bloku v Notionu).
+
+**Bezpečnost:** do deníku nikdy nezapisuj hesla, tokeny, API klíče, cookies ani žádné hodnoty ze souborů `.env`.
